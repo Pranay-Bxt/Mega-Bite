@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import type { Db } from '../db/open.js';
 import { getSettings } from '../db/settings.js';
-import { atwaterFix, type MealItem } from '../domain/nutrition.js';
+import type { MealItem } from '../domain/nutrition.js';
+import { groundItems } from '../nutrition/ground.js';
 import { OllamaUnavailableError, type OllamaClient } from '../ai/ollama.js';
 import { MEAL_FORMAT, mealPrompt } from '../ai/prompts.js';
 import { parseMealAnalysis, type MealAnalysis } from '../ai/schemas.js';
@@ -82,8 +83,9 @@ async function runJob(deps: WorkerDeps, job: Job, now: () => Date): Promise<Work
     return 'failed';
   }
 
-  const items: MealItem[] = analysis.items.map((i) =>
-    atwaterFix({ ...i, display_label: i.display_label || i.name }),
+  const items: MealItem[] = await groundItems(
+    { db, ollama: deps.ollama, model, log: deps.log },
+    analysis.items.map((i) => ({ ...i, display_label: i.display_label || i.name })),
   );
   setMealReady(db, meal.id, { food_summary: analysis.food_summary, ai_confidence: analysis.confidence, items });
   completeJob(db, job.id, now());

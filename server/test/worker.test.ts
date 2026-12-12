@@ -216,3 +216,19 @@ describe('unexpected worker errors', () => {
     expect((db.sqlite.prepare('select status from jobs').get() as any).status).toBe('failed');
   });
 });
+
+describe('worker with USDA data', () => {
+  it('meal ends ready with db-sourced items when USDA data is seeded', async () => {
+    const { db, uploadsDir } = setup();
+    const { loadUsdaFoods, seedNutrition } = await import('../src/nutrition/usda.js');
+    const { FIXTURE } = await import('./helpers.js');
+    seedNutrition(db, loadUsdaFoods(FIXTURE));
+    const id = addMeal(db);
+    const analysis = goodResponse([goodItem({ name: 'chicken breast', grams: 180 })]);
+    const { client, calls } = fake([analysis, JSON.stringify({ choices: [{ item: 1, candidate: 1 }] })]);
+    expect(await processNextJob({ db, ollama: client, uploadsDir, now: () => NOW })).toBe('done');
+    expect(calls).toHaveLength(2);
+    expect(getMeal(db, id)!).toMatchObject({ status: 'ready', calories: 297 });
+    expect(getMeal(db, id)!.items[0].source).toBe('db');
+  });
+});
