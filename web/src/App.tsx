@@ -1,0 +1,71 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSettings, type Meal } from './api';
+import { LogSheet } from './components/LogSheet';
+import { TabBar, VIEWS } from './components/TabBar';
+import { localDateStr } from './lib/dates';
+import { Today } from './screens/Today';
+import { Trends } from './screens/Trends';
+import { SettingsScreen } from './screens/Settings';
+import { MealEditSheet } from './components/MealEditSheet';
+import { WorkoutSheet } from './components/WorkoutSheet';
+import { WeightSheet } from './components/WeightSheet';
+
+export default function App() {
+  const today = localDateStr(new Date());
+  const [date, setDate] = useState(today);
+  const [active, setActive] = useState(0);
+  const views = useRef<HTMLDivElement>(null);
+  const settings = useSettings();
+
+  const [log, setLog] = useState<{ open: boolean; photo: File | null; at: Date }>({ open: false, photo: null, at: new Date() });
+  const [editing, setEditing] = useState<Meal | null>(null);
+  const [workoutOpen, setWorkoutOpen] = useState(false);
+  const [weightOpen, setWeightOpen] = useState(false);
+
+  // keep the tab bar in sync with native horizontal scrolling
+  useEffect(() => {
+    const el = views.current!;
+    const on = () => setActive(Math.round(el.scrollLeft / el.clientWidth));
+    el.addEventListener('scroll', on, { passive: true });
+    return () => el.removeEventListener('scroll', on);
+  }, []);
+
+  const select = useCallback((i: number) => {
+    const el = views.current!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ left: i * el.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+  }, []);
+
+  const closeLog = useCallback(() => setLog((l) => ({ ...l, open: false })), []);
+
+  return (
+    <>
+      <main ref={views} className="views">
+        {VIEWS.map((v, i) => (
+          <section key={v.id} className="view" aria-label={v.label} aria-hidden={active !== i} inert={active !== i ? true : undefined}>
+            {v.id === 'today' && (
+              <Today
+                date={date} today={today} setDate={setDate}
+                onOpenMeal={setEditing} onAddWorkout={() => setWorkoutOpen(true)} onWeight={() => setWeightOpen(true)}
+              />
+            )}
+            {v.id === 'trends' && <Trends />}
+            {v.id === 'settings' && <SettingsScreen />}
+          </section>
+        ))}
+      </main>
+
+      <TabBar
+        active={active}
+        onSelect={select}
+        onPhoto={(photo) => { select(0); setLog({ open: true, photo, at: new Date() }); }}
+        onText={() => { select(0); setLog({ open: true, photo: null, at: new Date() }); }}
+      />
+
+      <LogSheet open={log.open} onClose={closeLog} photo={log.photo} capturedAt={log.at} chips={settings.data?.chips ?? []} />
+      <MealEditSheet meal={editing} onClose={() => setEditing(null)} />
+      <WorkoutSheet open={workoutOpen} onClose={() => setWorkoutOpen(false)} date={date} />
+      <WeightSheet open={weightOpen} onClose={() => setWeightOpen(false)} date={date} />
+    </>
+  );
+}

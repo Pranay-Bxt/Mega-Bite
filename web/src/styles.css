@@ -1,0 +1,330 @@
+@import "tailwindcss";
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+
+/* ── Design tokens: Clean mint. Edit these two blocks to re-theme everything. ── */
+:root,
+[data-theme="light"] {
+  --paper: #f7faf9;
+  --ink: #0e1a17;
+  --muted: #5a6b66;
+  --faint: #93a39e;
+  --line: rgb(14 26 23 / 0.08);
+  --track: rgb(14 26 23 / 0.07);
+  --glass: rgb(255 255 255 / 0.75);
+  --glass-border: rgb(14 26 23 / 0.08);
+  --row: #ffffff;
+  --accent: hsl(168 70% 32%);
+  --accent-glow: hsl(168 75% 50%);
+  --signal: hsl(32 92% 50%);
+  --danger: hsl(4 70% 48%);
+  --shadow-rgb: 14 26 23;
+  --shadow-strength: 0.045;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --paper: #06110e;
+  --ink: #e6f1ee;
+  --muted: #9bb0aa;
+  --faint: #62776f;
+  --line: rgb(255 255 255 / 0.08);
+  --track: rgb(255 255 255 / 0.08);
+  --glass: rgb(12 24 21 / 0.72);
+  --glass-border: rgb(255 255 255 / 0.08);
+  --row: #0c1b17;
+  --accent: hsl(168 65% 48%);
+  --accent-glow: hsl(168 70% 55%);
+  --signal: hsl(36 95% 58%);
+  --danger: hsl(4 80% 62%);
+  --shadow-rgb: 0 0 0;
+  --shadow-strength: 0.22;
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-track: var(--track);
+  --color-accent: var(--accent);
+  --color-signal: var(--signal);
+  --color-danger: var(--danger);
+  --color-row: var(--row);
+}
+
+/* ── Base ── */
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+/* one very soft mint glow in a corner, almost no movement */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -20vmax auto auto -20vmax;
+  width: 70vmax;
+  height: 70vmax;
+  pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--accent-glow) 16%, transparent), transparent);
+  z-index: 0;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.display {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+button {
+  cursor: pointer;
+}
+
+@layer components {
+/* ── Surfaces ── */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 1px 1px rgb(var(--shadow-rgb) / var(--shadow-strength)),
+    0 2px 2px rgb(var(--shadow-rgb) / var(--shadow-strength)),
+    0 4px 4px rgb(var(--shadow-rgb) / var(--shadow-strength)),
+    0 8px 8px rgb(var(--shadow-rgb) / var(--shadow-strength)),
+    0 16px 16px rgb(var(--shadow-rgb) / var(--shadow-strength));
+}
+.card {
+  border-radius: 32px;
+}
+.row {
+  background: var(--row);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / var(--shadow-strength));
+}
+
+/* ── Buttons ── */
+.btn-primary {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0 1.4rem;
+  border-radius: 999px;
+  border: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 2px 6px rgb(255 255 255 / 0.08),
+    inset 0 -1px 0 rgb(0 0 0 / 0.35),
+    0 0 0 4px var(--paper),
+    0 0 0 5px var(--line),
+    0 6px 16px rgb(var(--shadow-rgb) / 0.18);
+  transition:
+    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.4s;
+}
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: auto 10% -60% 10%;
+  height: 100%;
+  background: radial-gradient(closest-side, var(--accent-glow), transparent);
+  opacity: 0;
+  transition: opacity 0.4s;
+  z-index: -1;
+}
+.btn-primary:hover::after,
+.btn-primary:active::after,
+.btn-primary[aria-pressed="true"]::after,
+.btn-primary[aria-selected="true"]::after {
+  opacity: 0.75;
+}
+.btn-primary:active {
+  transform: scale(0.97);
+}
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 500;
+  transition: background 0.2s;
+}
+.btn-quiet:hover {
+  background: var(--track);
+  color: var(--ink);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--row);
+  color: var(--ink);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+.chip:active {
+  background: var(--track);
+}
+
+/* Segmented control: selected segment uses the primary look */
+.segmented {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--track);
+}
+.segmented > button {
+  flex: 1;
+  min-height: 40px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 500;
+  text-transform: capitalize;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.segmented > button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 2px 6px rgb(var(--shadow-rgb) / 0.2);
+}
+
+/* ── Inputs ── */
+.field {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.7rem 1rem;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--row);
+  color: var(--ink);
+  font: inherit;
+}
+.field::placeholder {
+  color: var(--faint);
+}
+
+/* ── Swipe views ── */
+.views {
+  display: flex;
+  height: 100dvh;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  position: relative;
+  z-index: 1;
+}
+.views::-webkit-scrollbar {
+  display: none;
+}
+.view {
+  flex: 0 0 100%;
+  height: 100dvh;
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overscroll-behavior-y: contain;
+  padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 112px);
+}
+.view-inner {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* ── Progress ── */
+.bar-fill {
+  transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ring-fill {
+  transition: stroke-dashoffset 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Signature moment: the camera button breathes a soft mint halo */
+.camera-btn {
+  width: 64px;
+  height: 64px;
+  min-height: 64px;
+  padding: 0;
+}
+.camera-btn::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(from 0deg, transparent, var(--accent-glow), transparent 40%);
+  animation: spin 6s linear infinite;
+  opacity: 0.35;
+  z-index: -1;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+} /* end components */
+
+.scroll-x-clean { scrollbar-width: none; }
+.scroll-x-clean::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-property: opacity, background-color, color !important;
+  }
+  .views {
+    scroll-behavior: auto;
+  }
+}
