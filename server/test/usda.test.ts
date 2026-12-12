@@ -1,10 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { openDb } from '../src/db/open.js';
 import { loadUsdaFoods, parseCsvLine, seedNutrition } from '../src/nutrition/usda.js';
 
-export const FIXTURE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'usda');
+import { FIXTURE } from './helpers.js';
 
 describe('USDA loading', () => {
   it('parseCsvLine handles quotes and commas', () => {

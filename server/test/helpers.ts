@@ -44,3 +44,5 @@ export function insertReadyMeal(db: Db, o: { date_str?: string; calories?: numbe
     .run(randomUUID(), o.date_str ?? '2026-12-12', '2026-12-12T13:00:00+01:00', JSON.stringify(items), o.calories ?? 500, o.status ?? 'ready');
   return Number(r.lastInsertRowid);
 }
+
+export const FIXTURE = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'fixtures', 'usda');
