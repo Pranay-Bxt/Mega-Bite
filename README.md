@@ -26,6 +26,15 @@ powershell -ExecutionPolicy Bypass -File scripts\install-task.ps1
 
 Removes with `scripts\uninstall-task.ps1`. The task runs the server hidden and restarts it if it stops.
 
+## How calories are worked out
+
+1. The model reads the photo or note and lists each food with its weight in grams.
+2. Each food is matched to the USDA database: a food you corrected before or one of your saved foods is used straight away; otherwise a shortlist of likely USDA entries is built and the model picks the best one.
+3. Calories and macros are grams × the USDA values per 100 g. Foods with no good match keep the model's estimate and show an amber dot.
+4. In the meal edit sheet, tap an ingredient's matched food to search and pick another. The app remembers that choice for the same food name.
+
+Load the USDA data once with `npm run seed:usda -w server` (see docs/SETUP.md, step 8).
+
 ## Where things live
 
 - Database: `data/tracker.db` (backups: `data/backups/`, one per day, newest 30 kept)

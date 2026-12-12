@@ -37,9 +37,13 @@ Already done on your laptop: Node v26, Tailscale (laptop `sam` + your iPhone on 
    `tailscale serve status` shows your `https://sam.<tailnet>.ts.net` URL.
 7. **On the iPhone**: open the Tailscale app and make sure it's connected (it was offline for 4 days). Open the URL in **Safari** → Share → **Add to Home Screen**.
 
-## Before Milestone 3
+## Food database (for accurate calories)
 
-8. **Download USDA FoodData Central** "SR Legacy" and "Foundation Foods" CSV zips from fdc.nal.usda.gov (free, no account). The seed script will read them from a folder; I'll tell you where.
+8. **Load the USDA food data** (free, no account; about 10 MB). Download the two CSV zips from https://fdc.nal.usda.gov/download-datasets — **SR Legacy** (April 2018) and the newest **Foundation Foods** — and unzip both anywhere inside the project's `data/usda` folder. Then run, from the project folder:
+   ```powershell
+   npm run seed:usda -w server
+   ```
+   It prints about 8,290 foods in a couple of seconds. Run it again any time you download a newer Foundation Foods file; it replaces the old data. Without it, meals still work but use the model's own (usually low) calorie estimates.
 
 ## Ongoing
 - The server starts itself at login (Task Scheduler task installed by a script in M1).
