@@ -1,0 +1,12 @@
+{
+  "name": "calorie-os",
+  "private": true,
+  "type": "module",
+  "workspaces": ["server", "web"],
+  "scripts": {
+    "dev": "npm run dev -w server",
+    "build": "npm run build -w server && npm run build -w web --if-present",
+    "test": "npm test -w server && npm test -w web --if-present",
+    "start": "node server/dist/index.js"
+  }
+}
