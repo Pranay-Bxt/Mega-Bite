@@ -87,16 +87,19 @@ Clone: `POST /api/meals/:id/clone {date_str, logged_at}` → copy items/totals, 
 - Recommended Ollama env (user setup): `OLLAMA_NUM_PARALLEL=1`, `OLLAMA_MAX_LOADED_MODELS=1`.
 - After the VLM returns items, run grounding (5.4) per item, then compute totals = sum of item macros (rounded: kcal integer, macros 1 decimal).
 
-### 5.4 Nutrition grounding (Milestone 3; M1 stores `source` so nothing changes later)
+### 5.4 Nutrition grounding (moved up to Milestone 2a; approach B "rules + model picks", chosen by the user 2026-12-12)
+Why it moved up: the first real run read "180g chicken breast, 150g cooked rice, 5g olive oil" as 343 kcal / 38 g P against ≈535 kcal / 60 g P — the model takes grams correctly but under-reads calorie density.
+
 For each VLM item `{name, state, grams}`:
-1. **Alias lookup**: `food_aliases` where `alias = normalize(name)` and state matches → use the linked food. Deterministic.
-2. Else **saved_foods** exact/near name match (user's own scanned foods win over USDA).
-3. Else **FTS5** `nutrition_fts MATCH` on name tokens, top 5 by bm25, then filter:
-   - candidate state must equal item state (raw/cooked/packaged), when the candidate has one;
+1. **Alias lookup**: `food_aliases` where `alias = normalize(name)` and state matches → use the linked food. Deterministic, no model call.
+2. Else **saved_foods** whose normalized name equals the item's → use it (user's own foods win over USDA).
+3. Else **shortlist** from FTS5 `nutrition_fts` (all name tokens must match, prefix terms), best 20 by bm25, then filter:
+   - candidate state must equal item state (raw/cooked) when both have one;
    - reject candidates containing preparation words absent from the item name: fried, breaded, battered, crispy, glazed, candied, sweetened, creamed, patty, nugget;
-   - every token in the item's head noun phrase must appear in the candidate name.
-   - Take the best surviving candidate; if none survive → `source='ai_fallback'` using VLM macros.
-4. Matched: macros = grams/100 × per-100g values. `source='db'`, store `food_ref` (`fts:<rowid>` / `saved:<id>`), `match_name`.
+   - keep the best 6.
+4. **Model picks**: one extra short text call per meal lists every unresolved item with its numbered shortlist and returns, per item, the best candidate number or `null`. Numbers out of range count as `null`. If this call fails for any reason, the meal is still saved with AI macros for those items (`ai_fallback`) — grounding never fails a meal.
+5. Matched: macros = grams/100 × per-100g values. `source='db'`, store `food_ref` (`fdc:<fdc_id>` / `saved:<id>`), `match_name`. No match → `source='ai_fallback'` with the VLM macros.
+6. **Corrections are remembered**: when the user replaces an item's food in the edit sheet (search → pick), the server recomputes that item from per-100g values and upserts `food_aliases(normalize(item.name), state, food_ref)`, so the same food skips the model next time.
 - **Atwater** check applies only to `ai_fallback` items: if |kcal − (4P+4C+9F)| > 15% of kcal, recompute kcal from macros.
 - Dataset: USDA FoodData Central **SR Legacy + Foundation** only (~8k foods), seeded by a script from the CSV download into `nutrition_fts`. Open Food Facts not seeded in v1 — packaged staples come from the label scanner.
 
