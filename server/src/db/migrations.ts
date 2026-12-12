@@ -85,4 +85,15 @@ CREATE TABLE food_aliases (
 );
 `,
   },
+  {
+    id: '0002_nutrition_fts',
+    sql: `
+CREATE VIRTUAL TABLE nutrition_fts USING fts5(
+  name, category,
+  state UNINDEXED, fdc_id UNINDEXED,
+  kcal_per_100g UNINDEXED, protein_per_100g UNINDEXED, carbs_per_100g UNINDEXED, fat_per_100g UNINDEXED,
+  tokenize = 'porter unicode61'
+);
+`,
+  },
 ];
