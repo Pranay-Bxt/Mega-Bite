@@ -232,3 +232,17 @@ describe('worker with USDA data', () => {
     expect(getMeal(db, id)!.items[0].source).toBe('db');
   });
 });
+
+describe('meal prompt', () => {
+  it('says grams are a weight, never a count', async () => {
+    const { mealPrompt } = await import('../src/ai/prompts.js');
+    expect(mealPrompt('2 eggs', 'breakfast', true)).toMatch(/weight in grams, never a count/i);
+  });
+});
+
+describe('meal prompt state rule', () => {
+  it('tells the model fresh fruit, dairy and drinks are raw, not cooked', async () => {
+    const { mealPrompt } = await import('../src/ai/prompts.js');
+    expect(mealPrompt('banana', 'snack', true)).toMatch(/fresh fruit[^.]*"raw"/i);
+  });
+});

@@ -2,6 +2,8 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppDeps } from '../app.js';
 import { scaleItem, type MealItem } from '../domain/nutrition.js';
+import { applyFood } from '../nutrition/ground.js';
+import { lookupFood, rememberAlias } from '../nutrition/match.js';
 import { pendingJobs, resetJobForRetry } from '../jobs/repo.js';
 import { deleteImage, saveImage } from '../storage/images.js';
 import { DateStr, IsoWithOffset, MealItemSchema, MealType, PositiveGrams, Uuid } from '../validation.js';
@@ -26,6 +28,7 @@ const PatchBody = z
     meal_type: MealType.optional(),
     date_str: DateStr.optional(),
     is_favorite: z.boolean().optional(),
+    replace: z.object({ index: z.number().int().min(0), food_ref: z.string().max(40) }).strict().optional(),
   })
   .strict();
 
@@ -74,8 +77,20 @@ export function registerMealRoutes(app: Hono, deps: AppDeps) {
         nextItems = p.items as MealItem[];
       }
     }
+    let alias: { name: string; state: string; food_ref: string } | null = null;
+    if (p.replace) {
+      if (meal.status !== 'ready') return c.json({ error: 'meal is not ready' }, 409);
+      const base = nextItems ?? [...meal.items];
+      const food = lookupFood(db, p.replace.food_ref);
+      if (!food || p.replace.index >= base.length) return c.json({ error: 'unknown food or item' }, 400);
+      const target = base[p.replace.index];
+      base[p.replace.index] = applyFood(target, food);
+      nextItems = base;
+      alias = { name: target.name, state: target.state, food_ref: food.food_ref };
+    }
     db.sqlite.transaction(() => {
       if (nextItems) setMealItems(db, meal.id, nextItems);
+      if (alias) rememberAlias(db, alias.name, alias.state, alias.food_ref);
       updateMealMeta(db, meal.id, p);
     })();
     return c.json({ meal: getMeal(db, meal.id) });

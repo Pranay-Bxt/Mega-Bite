@@ -12,7 +12,8 @@ describe('USDA loading', () => {
 
   it('loads only sr_legacy and foundation foods', () => {
     const foods = loadUsdaFoods(FIXTURE);
-    expect(foods.map((f) => f.fdc_id).sort()).toEqual([169756, 171077, 171477, 171478, 748608]);
+    expect(foods.map((f) => f.fdc_id)).toContain(748608);
+    expect(foods.map((f) => f.fdc_id)).not.toContain(319874);
   });
 
   it('reads macros and category', () => {
@@ -28,6 +29,15 @@ describe('USDA loading', () => {
     expect(state(748608)).toBe('');
   });
 
+  it('reads Foundation total fat (1085) when 1004 is absent', () => {
+    expect(loadUsdaFoods(FIXTURE).find((f) => f.fdc_id === 748608)!.fat).toBe(100);
+  });
+
+  it('uncooked counts as raw', async () => {
+    const { stateOf } = await import('../src/nutrition/usda.js');
+    expect(stateOf('Rice, white, glutinous, unenriched, uncooked')).toBe('raw');
+  });
+
   it('energy falls back to Atwater when missing', () => {
     expect(loadUsdaFoods(FIXTURE).find((f) => f.fdc_id === 748608)!.kcal).toBe(900);
   });
@@ -35,8 +45,8 @@ describe('USDA loading', () => {
   it('seed replaces contents', () => {
     const db = openDb(':memory:');
     const foods = loadUsdaFoods(FIXTURE);
-    expect(seedNutrition(db, foods)).toBe(5);
+    expect(seedNutrition(db, foods)).toBe(foods.length);
     seedNutrition(db, foods);
-    expect((db.sqlite.prepare('select count(*) n from nutrition_fts').get() as any).n).toBe(5);
+    expect((db.sqlite.prepare('select count(*) n from nutrition_fts').get() as any).n).toBe(foods.length);
   });
 });

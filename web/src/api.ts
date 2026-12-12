@@ -23,6 +23,7 @@ export type Settings = {
   ollamaModel: string; chips: { label: string; text: string }[];
   metDefaults: Record<'football' | 'gym' | 'running' | 'walking', number>; targetDeficitKcal: number;
 };
+export type FoodRef = { food_ref: string; name: string; kcal: number; protein: number; carbs: number; fat: number };
 export type Totals = { calories: number; protein_g: number; carbs_g: number; fat_g: number };
 export type Day = {
   date: string; settings: Settings; totals: Totals; exerciseKcal: number; allowance: number; remaining: number;
@@ -57,6 +58,7 @@ export const api = {
   createWorkout: (body: object) => call<{ workout: Workout }>('/api/workouts', jsonInit('POST', body)),
   deleteWorkout: (id: number) => call<void>(`/api/workouts/${id}`, { method: 'DELETE' }),
   logWeight: (date_str: string, weight_kg: number) => call<{ ok: true }>('/api/weight', jsonInit('POST', { date_str, weight_kg })),
+  searchFoods: (q: string) => call<{ foods: FoodRef[] }>(`/api/foods/search?q=${encodeURIComponent(q)}`),
   settings: () => call<{ settings: Settings }>('/api/settings'),
   saveSettings: (patch: Partial<Settings>) => call<{ settings: Settings }>('/api/settings', jsonInit('PUT', patch)),
 };

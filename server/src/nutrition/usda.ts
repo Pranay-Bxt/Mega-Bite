@@ -9,7 +9,8 @@ export type UsdaFood = {
 };
 
 const KEEP = new Set(['sr_legacy_food', 'foundation_food']);
-const N = { kcal: 1008, kcalSpecific: 2048, kcalGeneral: 2047, protein: 1003, fat: 1004, carbs: 1005 };
+// Foundation data sometimes records fat as 1085 (NLEA total fat) and carbs as 1050 (by summation).
+const N = { kcal: 1008, kcalSpecific: 2048, kcalGeneral: 2047, protein: 1003, fat: 1004, fatNlea: 1085, carbs: 1005, carbsSum: 1050 };
 const COOKED = /\b(cooked|roasted|boiled|baked|grilled|fried|steamed|braised|stewed|broiled|poached|microwaved|sauteed|toasted)\b/i;
 
 /** One CSV record per line (USDA files have no embedded newlines). */
@@ -54,7 +55,7 @@ function findFoodFiles(dir: string): string[] {
 }
 
 export function stateOf(description: string): FoodState {
-  if (/\braw\b/i.test(description)) return 'raw';
+  if (/\b(raw|uncooked)\b/i.test(description)) return 'raw';
   return COOKED.test(description) ? 'cooked' : '';
 }
 
@@ -83,8 +84,8 @@ export function loadUsdaFoods(dir: string): UsdaFood[] {
     for (const [id, f] of kept) {
       const n = nutrients.get(id) ?? new Map<number, number>();
       const protein = n.get(N.protein) ?? 0;
-      const fat = n.get(N.fat) ?? 0;
-      const carbs = n.get(N.carbs) ?? 0;
+      const fat = n.get(N.fat) ?? n.get(N.fatNlea) ?? 0;
+      const carbs = n.get(N.carbs) ?? n.get(N.carbsSum) ?? 0;
       const kcal = n.get(N.kcal) ?? n.get(N.kcalSpecific) ?? n.get(N.kcalGeneral) ?? Math.round(4 * protein + 4 * carbs + 9 * fat);
       if (!n.size) continue; // no nutrient data at all: useless for grounding
       foods.push({ fdc_id: id, name: f.name, category: f.category, state: stateOf(f.name), kcal, protein, carbs, fat });

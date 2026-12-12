@@ -2,14 +2,25 @@ import type { Db } from '../db/open.js';
 
 export type FoodRef = { food_ref: string; name: string; kcal: number; protein: number; carbs: number; fat: number };
 
-export const PREP_WORDS = ['fried', 'breaded', 'battered', 'batter', 'crispy', 'glazed', 'candied', 'sweetened', 'creamed', 'patty', 'nugget', 'nuggets'];
+export const PREP_WORDS = ['fried', 'breaded', 'battered', 'batter', 'crispy', 'glazed', 'candied', 'sweetened', 'creamed', 'patty', 'nugget'].map(stem);
+/** Processed or derived forms: ranked down unless the item names them. */
+export const PROCESSED_WORDS = ['sliced', 'deli', 'luncheon', 'fat', 'free', 'canned', 'frozen', 'dehydrated', 'dried', 'powder', 'flour', 'noodles', 'bran', 'snacks', 'crackers', 'cracker', 'cake', 'cakes', 'mix', 'prepared', 'babyfood', 'restaurant', 'fast', 'soup', 'sauce', 'cereal', 'bar', 'roll', 'loaf', 'sausage', 'tender', 'strip', 'sandwich', 'salad', 'ham', 'frankfurter', 'bologna', 'jerky', 'spread'].map(stem);
 const STOP = new Set(['and', 'or', 'not', 'near', 'with', 'of', 'the', 'a', 'an', 'in', 'on']);
 
 export function normalizeFoodName(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-const words = (s: string) => new Set(normalizeFoodName(s).split(' ').filter(Boolean));
+/** Crude singular stem so 'Bananas'/'banana', 'Eggs'/'egg', 'berries'/'berry' compare equal. */
+export function stem(t: string): string {
+  if (t.length > 4 && t.endsWith('ies')) return t.slice(0, -3);
+  if (t.length > 3 && t.endsWith('y')) return t.slice(0, -1);
+  if (t.length > 4 && t.endsWith('oes')) return t.slice(0, -2);
+  if (t.length > 3 && t.endsWith('s') && !/(ss|us|is)$/.test(t)) return t.slice(0, -1);
+  return t;
+}
+
+const words = (s: string) => new Set(normalizeFoodName(s).split(' ').filter(Boolean).map(stem));
 
 const FTS_COLS = 'name, fdc_id, state, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g';
 const fromFts = (r: any): FoodRef => ({
@@ -59,13 +70,27 @@ export function searchFoods(db: Db, q: string, limit = 20): (FoodRef & { state: 
 }
 
 /** Rule-filtered candidates for the model to choose from (spec §5.4 step 3). */
-export function shortlist(db: Db, name: string, state: string, limit = 6): FoodRef[] {
+export function shortlist(db: Db, name: string, state: string, limit = 8): FoodRef[] {
   const itemWords = words(name);
   // 'fried' items are commonly coated, so they may match batter/breaded/crispy entries too
-  const allowed = new Set([...itemWords, ...(itemWords.has('fried') ? ['batter', 'battered', 'breaded', 'crispy'] : [])]);
+  const allowed = new Set([...itemWords, ...(itemWords.has('fried') ? ['batter', 'battered', 'breaded', 'crispy'].map(stem) : [])]);
   const banned = PREP_WORDS.filter((w) => !allowed.has(w));
   const itemState = state === 'raw' || state === 'cooked' ? state : '';
-  return searchFoods(db, name, 20)
+  // Rank (spec §5.4): same cooking state, then USDA names whose leading term is exactly the food
+  // ("Rice, white, …" over "Wild rice, …"), minus processed forms the item doesn't mention; then bm25.
+  const lead = (n: string) => [...words(n.split(',')[0])];
+  const processed = PROCESSED_WORDS.filter((w) => !itemWords.has(w));
+  const score = (f: { name: string; state: string }) => {
+    const l = lead(f.name);
+    const fw = words(f.name);
+    return (itemState && f.state === itemState ? 2 : 0)
+      + (l.every((w) => itemWords.has(w)) ? 2 : l.some((w) => itemWords.has(w)) ? 1 : 0)
+      - (processed.some((w) => fw.has(w)) ? 2 : 0);
+  };
+  return searchFoods(db, name, 400)
+    .map((f, rank) => ({ f, rank, s: score(f) }))
+    .sort((a, b) => b.s - a.s || a.rank - b.rank)
+    .map((x) => x.f)
     .filter((f) => !(itemState && f.state && f.state !== itemState))
     .filter((f) => {
       const fw = words(f.name);
@@ -73,4 +98,13 @@ export function shortlist(db: Db, name: string, state: string, limit = 6): FoodR
     })
     .slice(0, limit)
     .map(({ state: _s, ...f }) => f);
+}
+
+/** A user correction: the same food name + state resolves to this food from now on. */
+export function rememberAlias(db: Db, name: string, state: string, foodRef: string) {
+  const alias = normalizeFoodName(name);
+  if (!alias) return;
+  db.sqlite
+    .prepare('INSERT INTO food_aliases (alias, state, food_ref) VALUES (?, ?, ?) ON CONFLICT(alias, state) DO UPDATE SET food_ref = excluded.food_ref')
+    .run(alias, state, foodRef);
 }

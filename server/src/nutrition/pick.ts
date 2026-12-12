@@ -26,7 +26,9 @@ export function pickPrompt(items: PickItem[]): string {
   return [
     'You match foods from a meal to entries in the USDA nutrition database.',
     'For each item, choose the candidate number that best describes that food as eaten (same food, same part, same cooking state).',
-    'Prefer plain preparations (roasted, boiled, steamed) unless the item says otherwise. Choose null if no candidate is the same food.',
+    'Prefer plain, home-style preparations (roasted, boiled, steamed, regular) over restaurant, branded or processed ones unless the item says otherwise.',
+    'Oils, fats, sauces, drinks and packaged foods have no cooking state: match them by food alone.',
+    'Choose null only if no candidate is the same food.',
     'Output ONLY JSON: {"choices":[{"item":<item number>,"candidate":<candidate number or null>}]}',
     '',
     ...blocks,

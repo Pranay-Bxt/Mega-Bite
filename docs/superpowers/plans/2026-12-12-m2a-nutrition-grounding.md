@@ -16,7 +16,7 @@
 - Per-100g math: `kcal = round(grams/100 × kcal_per_100g)`, macros rounded to 1 decimal.
 - `food_ref` formats: `fdc:<fdc_id>` and `saved:<id>`.
 - Prep words that disqualify a candidate unless present in the item name: fried, breaded, battered, crispy, glazed, candied, sweetened, creamed, patty, nugget.
-- Shortlist: FTS best 20 by bm25 → filters → keep 6.
+- Shortlist: FTS best 80 by bm25 → rank (state, exact lead term, processed penalty) → filters → keep 8.
 - Grounding never fails or delays-forever a meal: any grounding error leaves those items `ai_fallback` with model macros.
 - Picker call: same model from settings, `temperature: 0`, JSON schema format.
 - No mention of Claude anywhere in code, docs or commit messages; commits carry no AI co-author trailer.

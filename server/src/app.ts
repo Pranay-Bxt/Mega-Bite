@@ -5,6 +5,7 @@ import type { Db } from './db/open.js';
 import { getSettings } from './db/settings.js';
 import { registerDayRoutes } from './day/routes.js';
 import { registerMealRoutes } from './meals/routes.js';
+import { registerFoodRoutes } from './nutrition/routes.js';
 import { registerSettingsRoutes } from './settings/routes.js';
 import { registerWeightRoutes } from './weight/routes.js';
 import { registerWorkoutRoutes } from './workouts/routes.js';
@@ -24,6 +25,7 @@ export function createApp(deps: AppDeps): Hono {
   registerWorkoutRoutes(app, deps);
   registerWeightRoutes(app, deps);
   registerSettingsRoutes(app, deps);
+  registerFoodRoutes(app, deps);
 
   app.get('/uploads/*', (c) => {
     const rel = decodeURIComponent(c.req.path.slice('/uploads/'.length));

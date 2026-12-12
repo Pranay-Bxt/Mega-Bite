@@ -47,6 +47,10 @@ describe('pickFoods', () => {
 });
 
 describe('pickPrompt', () => {
+  it('tells the model that oils and drinks have no cooking state', () => {
+    expect(pickPrompt(items)).toMatch(/oils[^.]*no cooking state/i);
+  });
+
   it('lists numbered candidates with kcal per 100 g', () => {
     const p = pickPrompt(items);
     expect(p).toContain('Item 1: Chicken breast (180g) [chicken breast, cooked]');

@@ -63,11 +63,39 @@ describe('groundItems', () => {
     expect(out[0].calories).toBe(158);
   });
 
+  it('a null from the batch is re-asked for that item alone', async () => {
+    const { client, calls } = picker([
+      JSON.stringify({ choices: [{ item: 1, candidate: 1 }, { item: 2, candidate: 1 }, { item: 3, candidate: null }] }),
+      JSON.stringify({ choices: [{ item: 1, candidate: 1 }] }),
+    ]);
+    const out = await groundItems({ db: seeded(), ollama: client, model: 'm' }, meal());
+    expect(calls).toHaveLength(2);
+    expect(calls[1].prompt).toContain('Olive oil (5g)');
+    expect(calls[1].prompt).not.toContain('Rice (150g)');
+    expect(out.map((i) => i.source)).toEqual(['db', 'db', 'db']);
+  });
+
   it('a null pick and an empty shortlist both become ai_fallback', async () => {
-    const { client } = picker([JSON.stringify({ choices: [{ item: 1, candidate: null }] })]);
+    const { client } = picker([JSON.stringify({ choices: [{ item: 1, candidate: null }] }), JSON.stringify({ choices: [{ item: 1, candidate: null }] })]);
     const out = await groundItems({ db: seeded(), ollama: client, model: 'm' },
       [meal()[0], item({ name: 'dragonfruit smoothie', calories: 120, protein_g: 2, carbs_g: 28, fat_g: 0.5 })]);
     expect(out.map((i) => i.source)).toEqual(['ai_fallback', 'ai_fallback']);
+  });
+
+  it('a pick more than 3x off the model density is rejected', async () => {
+    const { client } = picker([JSON.stringify({ choices: [{ item: 1, candidate: 1 }] })]);
+    // model: 150 g rice = 128 kcal (85/100 g); candidate 1 for "rice cakes" is 387/100 g (4.5x)
+    const out = await groundItems({ db: seeded(), ollama: client, model: 'm' },
+      [item({ name: 'rice cakes', grams: 150, calories: 128, protein_g: 3, carbs_g: 28, fat_g: 0.3 })]);
+    expect(out[0].source).toBe('ai_fallback');
+  });
+
+  it('impossible density means the grams are wrong: no grounding, no model call', async () => {
+    const { client, calls } = picker([]);
+    const out = await groundItems({ db: seeded(), ollama: client, model: 'm' },
+      [item({ name: 'chicken breast', grams: 2, calories: 97, protein_g: 13, carbs_g: 1, fat_g: 5 })]);
+    expect(calls).toHaveLength(0);
+    expect(out[0]).toMatchObject({ source: 'ai_fallback', grams: 2, calories: 97 });
   });
 
   it('without USDA data the items are left as the model gave them', async () => {

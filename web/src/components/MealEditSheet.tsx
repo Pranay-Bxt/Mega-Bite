@@ -1,6 +1,7 @@
 import { Plus, Star, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { api, useApiMutation, type Meal, type MealItem } from '../api';
+import { api, useApiMutation, type FoodRef, type Meal, type MealItem } from '../api';
+import { FoodSearch } from './FoodSearch';
 import { MEAL_TYPES, type MealType } from '../lib/mealType';
 import { Sheet } from './Sheet';
 
@@ -25,15 +26,19 @@ export function MealEditSheet({ meal, onClose }: Props) {
   const [adding, setAdding] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searchFor, setSearchFor] = useState<number | null>(null);
 
   useEffect(() => {
     if (!meal) return;
     setRows(meal.items.map((i) => ({ base: i, gramsText: String(i.grams) })));
     setStructural(false); setMealType(meal.meal_type); setFav(meal.is_favorite);
-    setAdding(false); setConfirmDelete(false); setError(null);
+    setAdding(false); setConfirmDelete(false); setError(null); setSearchFor(null);
   }, [meal]);
 
+  const loadFrom = (m: Meal) => { setRows(m.items.map((i) => ({ base: i, gramsText: String(i.grams) }))); setStructural(false); };
+
   const save = useApiMutation((body: object) => api.patchMeal(meal!.id, body));
+  const replace = useApiMutation((body: object) => api.patchMeal(meal!.id, body));
   const remove = useApiMutation(() => api.deleteMeal(meal!.id));
   const retry = useApiMutation(() => api.retryMeal(meal!.id));
 
@@ -42,6 +47,19 @@ export function MealEditSheet({ meal, onClose }: Props) {
   const preview = rows.map((r, i) => (valid ? scaled(r.base, parsed[i]) : r.base));
   const total = preview.reduce((a, i) => a + i.calories, 0);
   const ready = meal?.status === 'ready';
+
+  const pendingItems = (): object => {
+    if (structural) return { items: preview };
+    const edits = rows.map((r, i) => ({ index: i, grams: parsed[i] })).filter((e, i) => e.grams !== rows[i].base.grams);
+    return edits.length ? { items: edits } : {};
+  };
+  const pickFood = (f: FoodRef) => {
+    if (searchFor === null || !valid) return;
+    replace.mutate({ ...pendingItems(), replace: { index: searchFor, food_ref: f.food_ref } }, {
+      onSuccess: ({ meal: m }) => { loadFrom(m); setSearchFor(null); },
+      onError: (e) => setError(e.message),
+    });
+  };
 
   const submit = () => {
     if (!meal) return;
@@ -76,7 +94,10 @@ export function MealEditSheet({ meal, onClose }: Props) {
         </div>
       }
     >
-      {meal && (
+      {meal && searchFor !== null && (
+        <FoodSearch initial={rows[searchFor]?.base.name ?? ''} busy={replace.isPending} onPick={pickFood} onBack={() => setSearchFor(null)} />
+      )}
+      {meal && searchFor === null && (
         <div className="space-y-4">
           {meal.image_url && <img src={meal.image_url} alt="" className="aspect-[16/9] w-full rounded-[22px] object-cover" />}
 
@@ -116,6 +137,10 @@ export function MealEditSheet({ meal, onClose }: Props) {
                       <div className="num text-[12px] text-muted">
                         {preview[i].calories} kcal · {Math.round(preview[i].protein_g)} g P · {SOURCE_HINT[r.base.source]}
                       </div>
+                      <button className="mt-0.5 block max-w-full truncate text-left text-[12px] font-medium text-accent underline-offset-2 hover:underline disabled:opacity-40"
+                        disabled={!valid} onClick={() => setSearchFor(i)}>
+                        {r.base.match_name ? r.base.match_name : 'Match to a food'}
+                      </button>
                     </div>
                     <label className="flex items-center gap-1">
                       <span className="sr-only">Grams of {r.base.name}</span>

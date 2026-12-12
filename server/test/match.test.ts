@@ -47,6 +47,19 @@ describe('shortlist', () => {
 
   it('no usable tokens returns empty', () => expect(shortlist(seeded(), '!!! ()', 'cooked')).toEqual([]));
 
+  it('plain cooked rice beats rice-cake snacks for "rice"', () => {
+    expect(shortlist(seeded(), 'rice', 'cooked')[0].name).toBe('Rice, white, long-grain, regular, enriched, cooked');
+  });
+
+  it('plural USDA names count as an exact lead (Bananas, raw for banana)', () => {
+    expect(shortlist(seeded(), 'banana', 'raw')[0].name).toBe('Bananas, raw');
+  });
+
+  it('deli rolls rank below plain roasted breast', () => {
+    const s = shortlist(seeded(), 'chicken breast', 'cooked').map((f) => f.name);
+    expect(s.indexOf('Chicken breast, roll, oven-roasted')).toBeGreaterThan(s.indexOf('Chicken, broilers or fryers, breast, meat only, cooked, roasted'));
+  });
+
   it('respects the limit', () => expect(shortlist(seeded(), 'chicken', 'packaged', 1)).toHaveLength(1));
 });
 

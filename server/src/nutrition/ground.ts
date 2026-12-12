@@ -27,6 +27,14 @@ export function hasNutritionData(db: Db): boolean {
     || !!db.sqlite.prepare('SELECT 1 FROM food_aliases LIMIT 1').get();
 }
 
+/** A pick whose calorie density is more than 3x off the model's own estimate is almost surely the wrong food. */
+export function plausible(item: MealItem, food: FoodRef): boolean {
+  const modelDensity = item.grams > 0 ? (item.calories / item.grams) * 100 : 0;
+  if (modelDensity < 5) return true; // model gave no usable estimate (e.g. water, black coffee)
+  const ratio = food.kcal / modelDensity;
+  return ratio <= 3 && ratio >= 1 / 3;
+}
+
 type Deps = { db: Db; ollama: OllamaClient; model: string; log?: (m: string) => void };
 
 /**
@@ -40,6 +48,8 @@ export async function groundItems(deps: Deps, items: MealItem[]): Promise<MealIt
   const out = [...items];
   const pending: { index: number; candidates: FoodRef[] }[] = [];
   items.forEach((item, index) => {
+    // Over ~950 kcal/100 g is denser than pure fat: the model put a count in 'grams'. Don't ground it.
+    if (item.grams > 0 && (item.calories / item.grams) * 100 > 950) return void (out[index] = { ...item, source: 'ai_fallback' });
     const direct = resolveDirect(db, item.name, item.state);
     if (direct) return void (out[index] = applyFood(item, direct));
     const candidates = shortlist(db, item.name, item.state);
@@ -51,12 +61,21 @@ export async function groundItems(deps: Deps, items: MealItem[]): Promise<MealIt
     let picks: (number | null)[] = pending.map(() => null);
     try {
       picks = await pickFoods(deps.ollama, deps.model, pending.map((p) => ({ ...items[p.index], candidates: p.candidates })));
+      // Small models sometimes answer null for later items in a batch; ask those once on their own.
+      if (pending.length > 1) {
+        for (let k = 0; k < pending.length; k++) {
+          if (picks[k] !== null) continue;
+          const p = pending[k];
+          [picks[k]] = await pickFoods(deps.ollama, deps.model, [{ ...items[p.index], candidates: p.candidates }]);
+        }
+      }
     } catch (e: any) {
       deps.log?.(`food matching failed, keeping model estimates: ${e?.message ?? e}`);
     }
     pending.forEach((p, k) => {
       const pick = picks[k];
-      out[p.index] = pick === null ? { ...items[p.index], source: 'ai_fallback' } : applyFood(items[p.index], p.candidates[pick]);
+      const food = pick === null ? null : p.candidates[pick];
+      out[p.index] = food && plausible(items[p.index], food) ? applyFood(items[p.index], food) : { ...items[p.index], source: 'ai_fallback' };
     });
   }
   return out.map(atwaterFix);

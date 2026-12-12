@@ -7,9 +7,10 @@ export function mealPrompt(userNote: string | null, mealType: string, textOnly: 
     ...(textOnly
       ? []
       : ['2. VISUAL DISCOVERY: Identify all visible foods/sauces/oils/drinks NOT mentioned in USER NOTE and estimate their gram weights using plate/bowl size and utensils as visual scale references.']),
-    `${textOnly ? 2 : 3}. STATE TAGGING: Mark each item's state as "cooked", "raw", or "packaged" (default to "cooked" for prepared meals unless USER NOTE says "dry" or "raw").`,
-    `${textOnly ? 3 : 4}. MACRO MATH: Ensure calories match (protein_g * 4) + (carbs_g * 4) + (fat_g * 9).`,
-    `${textOnly ? 4 : 5}. Output ONLY valid JSON matching the schema below.`,
+    `${textOnly ? 2 : 3}. GRAMS: "grams" is the weight in grams, never a count. Convert counts to weight (2 large eggs ≈ 100, 1 slice of bread ≈ 40, 1 medium banana ≈ 120).`,
+    `${textOnly ? 3 : 4}. STATE TAGGING: Mark each item's state as "cooked", "raw", or "packaged" (default to "cooked" for prepared meals unless USER NOTE says "dry" or "raw"; fresh fruit, salad vegetables, milk, yogurt, cheese, nuts, oils, honey and drinks are "raw" or "packaged", never "cooked").`,
+    `${textOnly ? 4 : 5}. MACRO MATH: Ensure calories match (protein_g * 4) + (carbs_g * 4) + (fat_g * 9).`,
+    `${textOnly ? 5 : 6}. Output ONLY valid JSON matching the schema below.`,
   ];
   return [
     intro,
