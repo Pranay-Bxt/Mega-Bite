@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 export type ThemePref = 'light' | 'dark' | 'system';
-const KEY = 'calorie-os-theme';
+const KEY = 'mega-bite-theme';
 
 function apply(pref: ThemePref) {
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);

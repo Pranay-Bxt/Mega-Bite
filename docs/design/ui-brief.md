@@ -1,4 +1,4 @@
-# UI design brief (Calorie OS)
+# UI design brief (Mega-Bite)
 
 Direction chosen: **Option C — Clean mint** (default choice; can be switched by editing the colour tokens).
 

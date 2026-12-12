@@ -1,5 +1,5 @@
-# Keeps the Calorie OS server running: restarts it 5 s after any exit.
-# Started at login by the "Calorie OS" scheduled task (see install-task.ps1).
+# Keeps the Mega-Bite server running: restarts it 5 s after any exit.
+# Started at login by the "Mega-Bite" scheduled task (see install-task.ps1).
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root

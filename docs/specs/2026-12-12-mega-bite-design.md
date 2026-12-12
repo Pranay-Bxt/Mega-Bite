@@ -53,7 +53,7 @@ Nutrition grounding: **DB-first with guarded matching + learned aliases** (chose
 
 ### 5.1 Repo & runtime
 ```
-calorie-os/
+mega-bite/
   server/   Hono + TypeScript, better-sqlite3, Drizzle (regular tables), Zod
   web/      React + TS + Vite + Tailwind + vite-plugin-pwa
   data/     tracker.db, backups/        (gitignored)
@@ -171,7 +171,7 @@ For each VLM item `{name, state, grams}`:
 - **Saved foods**: list, scan label, add manually.
 
 ### 5.13 Windows host
-- `npm run build` then a Task Scheduler task "Calorie OS" (created by `scripts/install-task.ps1`): trigger at logon, action `node server/dist/index.js`, working dir repo root, restart on failure every 1 min up to 999 times, run hidden. Logs to `data/logs/server.log` (rotated daily, keep 14).
+- `npm run build` then a Task Scheduler task "Mega-Bite" (created by `scripts/install-task.ps1`): trigger at logon, action `node server/dist/index.js`, working dir repo root, restart on failure every 1 min up to 999 times, run hidden. Logs to `data/logs/server.log` (rotated daily, keep 14).
 - Daily backup in-process: at first start after 03:00 each day (and on startup if last backup > 24 h old), `db.backup('data/backups/tracker-YYYY-MM-DD.db')`, keep 30.
 - Ollama runs via its own tray app at login. `tailscale serve --bg http://localhost:3000` once; persists.
 - `uploads/` is not in backups (photos are reproducible-irrelevant once analyzed); user may copy it manually.

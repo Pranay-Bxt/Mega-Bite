@@ -1,4 +1,4 @@
-# Registers a per-user scheduled task that starts Calorie OS at login, with no window.
+# Registers a per-user scheduled task that starts Mega-Bite at login, with no window.
 # Run from the repo:  powershell -ExecutionPolicy Bypass -File scripts\install-task.ps1
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -13,6 +13,6 @@ $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoi
   -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
 $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
 
-Register-ScheduledTask -TaskName "Calorie OS" -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
-Start-ScheduledTask -TaskName "Calorie OS"
+Register-ScheduledTask -TaskName "Mega-Bite" -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
+Start-ScheduledTask -TaskName "Mega-Bite"
 Write-Host "Installed and started. Check: http://127.0.0.1:3000/api/health"

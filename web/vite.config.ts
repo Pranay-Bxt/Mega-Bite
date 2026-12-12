@@ -13,8 +13,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
-        name: 'Calorie OS',
-        short_name: 'Calories',
+        name: 'Mega-Bite',
+        short_name: 'Mega-Bite',
         description: 'Private calorie, macro and workout tracker',
         display: 'standalone',
         start_url: '/',

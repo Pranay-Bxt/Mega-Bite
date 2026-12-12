@@ -1,8 +1,8 @@
-# Calorie OS
+# Mega-Bite
 
 Private, local-first calorie, macro, workout and weight tracker. Runs on this laptop, used from an iPhone as a Home Screen app over Tailscale. Photos are analyzed by a local Ollama vision model; nothing leaves the machine.
 
-- Design: `docs/specs/2026-12-12-calorie-os-design.md`
+- Design: `docs/specs/2026-12-12-mega-bite-design.md`
 - UI brief: `docs/design/ui-brief.md`
 - One-time setup (Ollama, power settings, Tailscale, iPhone): `docs/SETUP.md`
 
