@@ -1,0 +1,108 @@
+import type { Hono } from 'hono';
+import { z } from 'zod';
+import type { AppDeps } from '../app.js';
+import { scaleItem, type MealItem } from '../domain/nutrition.js';
+import { enqueueJob, pendingJobs, resetJobForRetry } from '../jobs/repo.js';
+import { deleteImage, saveImage } from '../storage/images.js';
+import { DateStr, IsoWithOffset, MealItemSchema, MealType, PositiveGrams, Uuid } from '../validation.js';
+import {
+  deleteMeal, getMeal, getMealByClientId, insertPendingMeal, setMealAnalyzing, setMealItems, updateMealMeta,
+} from './repo.js';
+
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+const CreateFields = z.object({
+  client_id: Uuid,
+  entry_mode: z.enum(['photo', 'text']),
+  meal_type: MealType,
+  logged_at: IsoWithOffset,
+  date_str: DateStr,
+  user_note: z.string().max(1000).optional(),
+});
+
+const PatchBody = z
+  .object({
+    items: z.union([z.array(z.object({ index: z.number().int().min(0), grams: PositiveGrams }).strict()).min(1), z.array(MealItemSchema).min(1)]).optional(),
+    meal_type: MealType.optional(),
+    date_str: DateStr.optional(),
+    is_favorite: z.boolean().optional(),
+  })
+  .strict();
+
+export function registerMealRoutes(app: Hono, deps: AppDeps) {
+  const { db, config } = deps;
+
+  app.post('/api/meals', async (c) => {
+    const body = await c.req.parseBody();
+    const parsed = CreateFields.safeParse({
+      ...body, user_note: typeof body.user_note === 'string' ? body.user_note.trim() || undefined : undefined,
+    });
+    if (!parsed.success) return c.json({ error: 'invalid fields', issues: parsed.error.issues }, 400);
+    const f = parsed.data;
+
+    const existing = getMealByClientId(db, f.client_id);
+    if (existing) return c.json({ meal: existing }, 200);
+
+    const image = body.image instanceof File ? body.image : null;
+    if (f.entry_mode === 'photo' && !image) return c.json({ error: 'photo required' }, 400);
+    if (f.entry_mode === 'text' && !f.user_note) return c.json({ error: 'describe the meal' }, 400);
+    if (image && image.size > MAX_IMAGE_BYTES) return c.json({ error: 'image too large' }, 413);
+
+    const imagePath = image ? saveImage(config.uploadsDir, f.date_str, f.client_id, new Uint8Array(await image.arrayBuffer())) : null;
+    const id = db.sqlite.transaction(() => {
+      const mealId = insertPendingMeal(db, { ...f, image_path: imagePath, user_note: f.user_note ?? null });
+      enqueueJob(db, mealId, 'meal');
+      return mealId;
+    })();
+    return c.json({ meal: getMeal(db, id) }, 202);
+  });
+
+  app.patch('/api/meals/:id', async (c) => {
+    const meal = getMeal(db, Number(c.req.param('id')));
+    if (!meal) return c.json({ error: 'not found' }, 404);
+    const parsed = PatchBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: 'invalid edit', issues: parsed.error.issues }, 400);
+    const p = parsed.data;
+
+    let nextItems: MealItem[] | null = null;
+    if (p.items) {
+      if (meal.status !== 'ready') return c.json({ error: 'meal is not ready' }, 409);
+      const first = p.items[0] as any;
+      if ('index' in first) {
+        nextItems = [...meal.items];
+        for (const e of p.items as { index: number; grams: number }[]) {
+          if (e.index >= nextItems.length) return c.json({ error: 'no such item' }, 400);
+          nextItems[e.index] = scaleItem(nextItems[e.index], e.grams);
+        }
+      } else {
+        nextItems = p.items as MealItem[];
+      }
+    }
+    db.sqlite.transaction(() => {
+      if (nextItems) setMealItems(db, meal.id, nextItems);
+      updateMealMeta(db, meal.id, p);
+    })();
+    return c.json({ meal: getMeal(db, meal.id) });
+  });
+
+  app.delete('/api/meals/:id', (c) => {
+    const meal = getMeal(db, Number(c.req.param('id')));
+    if (!meal) return c.json({ error: 'not found' }, 404);
+    deleteMeal(db, meal.id);
+    deleteImage(config.uploadsDir, meal.image_path);
+    return c.body(null, 204);
+  });
+
+  app.post('/api/meals/:id/retry', (c) => {
+    const meal = getMeal(db, Number(c.req.param('id')));
+    if (!meal) return c.json({ error: 'not found' }, 404);
+    if (meal.status !== 'failed') return c.json({ error: 'only failed meals can be retried' }, 409);
+    db.sqlite.transaction(() => {
+      setMealAnalyzing(db, meal.id);
+      resetJobForRetry(db, meal.id);
+    })();
+    return c.json({ meal: getMeal(db, meal.id) }, 202);
+  });
+
+  app.get('/api/jobs', (c) => c.json({ jobs: pendingJobs(db) }));
+}
