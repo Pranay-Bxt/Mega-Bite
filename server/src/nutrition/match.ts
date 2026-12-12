@@ -5,6 +5,8 @@ export type FoodRef = { food_ref: string; name: string; kcal: number; protein: n
 export const PREP_WORDS = ['fried', 'breaded', 'battered', 'batter', 'crispy', 'glazed', 'candied', 'sweetened', 'creamed', 'patty', 'nugget'].map(stem);
 /** Processed or derived forms: ranked down unless the item names them. */
 export const PROCESSED_WORDS = ['sliced', 'deli', 'luncheon', 'fat', 'free', 'canned', 'frozen', 'dehydrated', 'dried', 'powder', 'flour', 'noodles', 'bran', 'snacks', 'crackers', 'cracker', 'cake', 'cakes', 'mix', 'prepared', 'babyfood', 'restaurant', 'fast', 'soup', 'sauce', 'cereal', 'bar', 'roll', 'loaf', 'sausage', 'tender', 'strip', 'sandwich', 'salad', 'ham', 'frankfurter', 'bologna', 'jerky', 'spread'].map(stem);
+/** Counts and measures the model sometimes puts in a food name ('2 slices of bread'). */
+const MEASURES = new Set(['slice', 'slices', 'piece', 'pieces', 'cup', 'cups', 'tbsp', 'tsp', 'tablespoon', 'tablespoons', 'teaspoon', 'teaspoons', 'g', 'gram', 'grams', 'kg', 'ml', 'l', 'oz', 'serving', 'servings', 'portion', 'portions', 'bowl', 'plate', 'handful', 'scoop', 'scoops', 'large', 'medium', 'small', 'half', 'whole']);
 const STOP = new Set(['and', 'or', 'not', 'near', 'with', 'of', 'the', 'a', 'an', 'in', 'on']);
 
 export function normalizeFoodName(s: string): string {
@@ -57,7 +59,7 @@ export function resolveDirect(db: Db, name: string, state: string): FoodRef | nu
 /** FTS query from free text: every token quoted and prefix-matched, so user/model text can't inject FTS syntax. */
 export function ftsQuery(name: string): string | null {
   // Raw words: the FTS porter tokenizer does its own stemming, and our crude stem would break prefixes.
-  const toks = [...new Set(normalizeFoodName(name).split(' ').filter(Boolean))].filter((t) => !STOP.has(t));
+  const toks = [...new Set(normalizeFoodName(name).split(' ').filter(Boolean))].filter((t) => !STOP.has(t) && !MEASURES.has(t) && !/^\d+[a-z]*$/.test(t));
   return toks.length ? toks.map((t) => `"${t}"*`).join(' ') : null;
 }
 

@@ -1,4 +1,4 @@
-# Calorie OS — Milestone 2a (Nutrition Grounding) Implementation Plan
+# Mega-Bite — Milestone 2a (Nutrition Grounding) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** existing server (Hono, better-sqlite3 with FTS5, zod, vitest) and web (React, TanStack Query).
 
-**Spec:** `docs/specs/2026-12-12-calorie-os-design.md` §5.4 (approach B) and §5.5 (editing).
+**Spec:** `docs/specs/2026-12-12-mega-bite-design.md` §5.4 (approach B) and §5.5 (editing).
 
 ## Global Constraints
 

@@ -8,7 +8,7 @@ export function mealPrompt(userNote: string | null, mealType: string, textOnly: 
       ? []
       : ['2. VISUAL DISCOVERY: Identify all visible foods/sauces/oils/drinks NOT mentioned in USER NOTE and estimate their gram weights using plate/bowl size and utensils as visual scale references.']),
     `${textOnly ? 2 : 3}. GRAMS: "grams" is the weight in grams, never a count. Convert counts to weight (2 large eggs ≈ 100, 1 slice of bread ≈ 40, 1 medium banana ≈ 120).`,
-    `${textOnly ? 3 : 4}. STATE TAGGING: Mark each item's state as "cooked", "raw", or "packaged" (default to "cooked" for prepared meals unless USER NOTE says "dry" or "raw"; fresh fruit, salad vegetables, milk, yogurt, cheese, nuts, oils, honey and drinks are "raw" or "packaged", never "cooked").`,
+    `${textOnly ? 3 : 4}. STATE TAGGING: Mark each item's state as "cooked", "raw", or "packaged" (default to "cooked" for prepared meals unless USER NOTE says "dry" or "raw"; fresh fruit, salad vegetables, milk, yogurt, cheese, nuts, oils, honey, drinks, and bread or other baked goods that are not toasted are "raw" or "packaged", never "cooked").`,
     `${textOnly ? 4 : 5}. MACRO MATH: Ensure calories match (protein_g * 4) + (carbs_g * 4) + (fat_g * 9).`,
     `${textOnly ? 5 : 6}. Output ONLY valid JSON matching the schema below.`,
   ];
@@ -39,7 +39,7 @@ export const MEAL_FORMAT = {
         type: 'object',
         required: ['name', 'display_label', 'state', 'grams', 'source', 'calories', 'protein_g', 'carbs_g', 'fat_g'],
         properties: {
-          name: { type: 'string', description: 'clean canonical food name for database matching' },
+          name: { type: 'string', description: 'clean canonical food name for database matching, without counts or units ("white bread", not "2 slices of bread")' },
           display_label: { type: 'string', description: "e.g. 'Penne pasta (120g dry)'" },
           state: { type: 'string', enum: ['cooked', 'raw', 'packaged'] },
           grams: num,

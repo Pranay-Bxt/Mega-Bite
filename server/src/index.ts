@@ -21,7 +21,7 @@ const ollama = createOllamaClient(config.ollamaUrl);
 const app = createApp({ config, db, ollamaPing: () => ollama.ping() });
 
 const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: config.port }, (info) =>
-  log(`Calorie OS listening on http://127.0.0.1:${info.port}`),
+  log(`Mega-Bite listening on http://127.0.0.1:${info.port}`),
 );
 const worker = startWorker({ db, ollama, uploadsDir: config.uploadsDir, log });
 

@@ -1,5 +1,5 @@
 {
-  "name": "@calorie-os/server",
+  "name": "@mega-bite/server",
   "private": true,
   "type": "module",
   "scripts": {
