@@ -20,8 +20,8 @@ const db = openDb(path.join(config.dataDir, 'tracker.db'));
 const ollama = createOllamaClient(config.ollamaUrl);
 const app = createApp({ config, db, ollamaPing: () => ollama.ping() });
 
-const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: config.port }, (info) =>
-  log(`Mega-Bite listening on http://127.0.0.1:${info.port}`),
+const server = serve({ fetch: app.fetch, hostname: config.host, port: config.port }, (info) =>
+  log(`Mega-Bite listening on http://${config.host}:${info.port}${config.host === '127.0.0.1' ? '' : ' (home network too)'}`),
 );
 const worker = startWorker({ db, ollama, uploadsDir: config.uploadsDir, log });
 

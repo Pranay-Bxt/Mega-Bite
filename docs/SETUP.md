@@ -37,6 +37,10 @@ Already done on your laptop: Node v26, Tailscale (laptop `sam` + your iPhone on 
    `tailscale serve status` shows your `https://sam.<tailnet>.ts.net` URL.
 7. **On the iPhone**: open the Tailscale app and make sure it's connected (it was offline for 4 days). Open the URL in **Safari** → Share → **Add to Home Screen**.
 
+### Also on home Wi-Fi without Tailscale (optional)
+
+Add `HOST=0.0.0.0` to the `.env` file in the project folder and restart the app. On the same Wi-Fi, open `http://<laptop-ip>:3000` (find the IP with `ipconfig`, e.g. 192.168.0.153). Windows must treat the Wi-Fi as a **Private** network and allow Node.js through the firewall on private networks. There is no login: anyone on your Wi-Fi can open it. It is plain http, so the iPhone treats it as a normal web page; use the Tailscale address for the home-screen app.
+
 ## Food database (for accurate calories)
 
 8. **Load the USDA food data** (free, no account; about 10 MB). Download the two CSV zips from https://fdc.nal.usda.gov/download-datasets — **SR Legacy** (April 2018) and the newest **Foundation Foods** — and unzip both anywhere inside the project's `data/usda` folder. Then run, from the project folder:
