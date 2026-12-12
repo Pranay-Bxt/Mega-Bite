@@ -1,0 +1,52 @@
+export function mealPrompt(userNote: string | null, mealType: string, textOnly: boolean): string {
+  const intro = textOnly
+    ? "You are an expert sports nutritionist and food portion estimator. Analyze the user's text description of a meal."
+    : "You are an expert sports nutritionist and food portion estimator. Analyze the attached meal photo and the user's optional context note.";
+  const rules = [
+    '1. USER NOTE IS GROUND TRUTH: Any weights, counts, or cooking fats stated in USER NOTE must be used verbatim.',
+    ...(textOnly
+      ? []
+      : ['2. VISUAL DISCOVERY: Identify all visible foods/sauces/oils/drinks NOT mentioned in USER NOTE and estimate their gram weights using plate/bowl size and utensils as visual scale references.']),
+    `${textOnly ? 2 : 3}. STATE TAGGING: Mark each item's state as "cooked", "raw", or "packaged" (default to "cooked" for prepared meals unless USER NOTE says "dry" or "raw").`,
+    `${textOnly ? 3 : 4}. MACRO MATH: Ensure calories match (protein_g * 4) + (carbs_g * 4) + (fat_g * 9).`,
+    `${textOnly ? 4 : 5}. Output ONLY valid JSON matching the schema below.`,
+  ];
+  return [
+    intro,
+    '',
+    'RULES:',
+    ...rules,
+    '',
+    `USER NOTE: "${userNote?.trim() || 'none'}"`,
+    `MEAL TYPE: "${mealType}"`,
+    '',
+    'OUTPUT SCHEMA:',
+    JSON.stringify(MEAL_FORMAT),
+  ].join('\n');
+}
+
+const num = { type: 'number' };
+export const MEAL_FORMAT = {
+  type: 'object',
+  required: ['food_summary', 'confidence', 'items'],
+  properties: {
+    food_summary: { type: 'string', description: '2-5 words' },
+    confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['name', 'display_label', 'state', 'grams', 'source', 'calories', 'protein_g', 'carbs_g', 'fat_g'],
+        properties: {
+          name: { type: 'string', description: 'clean canonical food name for database matching' },
+          display_label: { type: 'string', description: "e.g. 'Penne pasta (120g dry)'" },
+          state: { type: 'string', enum: ['cooked', 'raw', 'packaged'] },
+          grams: num,
+          source: { type: 'string', enum: ['user_note', 'ai_visual_estimate'] },
+          calories: num, protein_g: num, carbs_g: num, fat_g: num,
+        },
+      },
+    },
+    totals: { type: 'object', properties: { calories: num, protein_g: num, carbs_g: num, fat_g: num } },
+  },
+};
