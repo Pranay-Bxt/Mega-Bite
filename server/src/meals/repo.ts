@@ -1,4 +1,5 @@
 import type { Db } from '../db/open.js';
+import { enqueueJob } from '../jobs/repo.js';
 import { isRuleOf10, sumItems, type MealItem } from '../domain/nutrition.js';
 
 export type MealStatus = 'analyzing' | 'ready' | 'failed';
@@ -82,4 +83,22 @@ export function updateMealMeta(db: Db, id: number, m: { meal_type?: string; date
 
 export function deleteMeal(db: Db, id: number) {
   db.sqlite.prepare('DELETE FROM meal_logs WHERE id=?').run(id);
+}
+
+/**
+ * Inserts the pending meal and its analysis job atomically. If another request with the same
+ * client_id won a race, returns that meal instead of throwing (idempotent uploads).
+ */
+export function createPendingMeal(db: Db, m: NewPendingMeal): { meal: Meal; created: boolean } {
+  try {
+    const id = db.sqlite.transaction(() => {
+      const mealId = insertPendingMeal(db, m);
+      enqueueJob(db, mealId, 'meal');
+      return mealId;
+    })();
+    return { meal: getMeal(db, id)!, created: true };
+  } catch (e: any) {
+    if (e?.code !== 'SQLITE_CONSTRAINT_UNIQUE') throw e;
+    return { meal: getMealByClientId(db, m.client_id)!, created: false };
+  }
 }

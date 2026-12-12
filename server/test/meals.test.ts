@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { makeApp, mealForm, insertReadyMeal, JPEG } from './helpers.js';
+import { createPendingMeal } from '../src/meals/repo.js';
 
 const post = (app: any, form: FormData) => app.request('/api/meals', { method: 'POST', body: form });
 const count = (db: any, t: string) => (db.sqlite.prepare(`select count(*) n from ${t}`).get() as any).n;
@@ -205,5 +206,18 @@ describe('DELETE and retry', () => {
   it('unknown meal id returns 404', async () => {
     const { app } = makeApp();
     expect((await app.request('/api/meals/999', { method: 'DELETE' })).status).toBe(404);
+  });
+});
+
+describe('createPendingMeal', () => {
+  it('returns the existing meal when the client_id was inserted in the meantime', async () => {
+    const { db } = makeApp();
+    const m = { client_id: '22222222-2222-4222-8222-222222222222', date_str: '2026-12-12', logged_at: '2026-12-12T13:00:00+01:00', meal_type: 'lunch', entry_mode: 'text', image_path: null, user_note: 'eggs' };
+    const first = createPendingMeal(db, m);
+    const second = createPendingMeal(db, m); // simulates the losing side of a race that passed the pre-check
+    expect(first.created).toBe(true);
+    expect(second).toMatchObject({ created: false });
+    expect(second.meal.id).toBe(first.meal.id);
+    expect(count(db, 'jobs')).toBe(1);
   });
 });

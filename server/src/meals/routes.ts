@@ -2,11 +2,11 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppDeps } from '../app.js';
 import { scaleItem, type MealItem } from '../domain/nutrition.js';
-import { enqueueJob, pendingJobs, resetJobForRetry } from '../jobs/repo.js';
+import { pendingJobs, resetJobForRetry } from '../jobs/repo.js';
 import { deleteImage, saveImage } from '../storage/images.js';
 import { DateStr, IsoWithOffset, MealItemSchema, MealType, PositiveGrams, Uuid } from '../validation.js';
 import {
-  deleteMeal, getMeal, getMealByClientId, insertPendingMeal, setMealAnalyzing, setMealItems, updateMealMeta,
+  createPendingMeal, deleteMeal, getMeal, getMealByClientId, setMealAnalyzing, setMealItems, updateMealMeta,
 } from './repo.js';
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -49,12 +49,8 @@ export function registerMealRoutes(app: Hono, deps: AppDeps) {
     if (image && image.size > MAX_IMAGE_BYTES) return c.json({ error: 'image too large' }, 413);
 
     const imagePath = image ? saveImage(config.uploadsDir, f.date_str, f.client_id, new Uint8Array(await image.arrayBuffer())) : null;
-    const id = db.sqlite.transaction(() => {
-      const mealId = insertPendingMeal(db, { ...f, image_path: imagePath, user_note: f.user_note ?? null });
-      enqueueJob(db, mealId, 'meal');
-      return mealId;
-    })();
-    return c.json({ meal: getMeal(db, id) }, 202);
+    const { meal, created } = createPendingMeal(db, { ...f, image_path: imagePath, user_note: f.user_note ?? null });
+    return c.json({ meal }, created ? 202 : 200);
   });
 
   app.patch('/api/meals/:id', async (c) => {

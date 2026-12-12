@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, useApiMutation, type Settings } from '../api';
-import { compressImage, newClientId } from '../lib/compress';
-import { localDateStr, localIsoWithOffset } from '../lib/dates';
+import { compressImage } from '../lib/compress';
+import { buildMealForm, logErrorMessage, startLogDraft, type LogDraft } from '../lib/logging';
 import { MEAL_TYPES, defaultMealType, type MealType } from '../lib/mealType';
 import { Sheet } from './Sheet';
 
@@ -23,16 +23,12 @@ export function LogSheet({ open, onClose, photo, capturedAt, chips }: Props) {
     if (open) { setMealType(defaultMealType(capturedAt)); setNote(''); setError(null); }
   }, [open, capturedAt]);
 
+  const [draft, setDraft] = useState<LogDraft>(() => startLogDraft(capturedAt));
+  useEffect(() => { if (open) setDraft(startLogDraft(capturedAt)); }, [open, capturedAt]);
+
   const create = useApiMutation(async () => {
-    const form = new FormData();
-    form.append('client_id', newClientId());
-    form.append('entry_mode', photo ? 'photo' : 'text');
-    form.append('meal_type', mealType);
-    form.append('logged_at', localIsoWithOffset(capturedAt));
-    form.append('date_str', localDateStr(capturedAt));
-    if (note.trim()) form.append('user_note', note.trim());
-    if (photo) form.append('image', await compressImage(photo), 'meal.jpg');
-    return api.createMeal(form);
+    const image = photo ? await compressImage(photo) : null;
+    return api.createMeal(buildMealForm(draft, { mealType, note, image }));
   });
 
   const addChip = (text: string) => setNote((n) => (n.trim() ? `${n.trim().replace(/,$/, '')}, ${text}` : text));
@@ -42,7 +38,7 @@ export function LogSheet({ open, onClose, photo, capturedAt, chips }: Props) {
     setError(null);
     create.mutate(undefined, {
       onSuccess: onClose,
-      onError: () => setError("Couldn't reach your laptop. Check it's awake and on Tailscale, then try again."),
+      onError: (e) => setError(logErrorMessage(e)),
     });
   };
 

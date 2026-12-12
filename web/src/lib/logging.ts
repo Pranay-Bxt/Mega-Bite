@@ -1,0 +1,29 @@
+import { ApiError } from '../api';
+import { newClientId } from './compress';
+import { localDateStr, localIsoWithOffset } from './dates';
+import type { MealType } from './mealType';
+
+/** One draft per opened log sheet: every retry of it reuses the same client_id, so the server dedupes. */
+export type LogDraft = { clientId: string; capturedAt: Date };
+export const startLogDraft = (capturedAt: Date): LogDraft => ({ clientId: newClientId(), capturedAt });
+
+export function buildMealForm(draft: LogDraft, f: { mealType: MealType; note: string; image: Blob | null }): FormData {
+  const form = new FormData();
+  form.append('client_id', draft.clientId);
+  form.append('entry_mode', f.image ? 'photo' : 'text');
+  form.append('meal_type', f.mealType);
+  form.append('logged_at', localIsoWithOffset(draft.capturedAt));
+  form.append('date_str', localDateStr(draft.capturedAt));
+  if (f.note.trim()) form.append('user_note', f.note.trim());
+  if (f.image) form.append('image', f.image, 'meal.jpg');
+  return form;
+}
+
+export function logErrorMessage(e: unknown): string {
+  if (e instanceof ApiError && e.status < 500) return e.message;
+  return "Couldn't reach your laptop. Check it's awake and on Tailscale, then try again.";
+}
+
+/** When the calendar day changes while the app sleeps, a view that showed "today" follows it. */
+export const rollToday = (viewDate: string, prevToday: string, newToday: string) =>
+  viewDate === prevToday ? newToday : viewDate;

@@ -3,6 +3,7 @@ import { useSettings, type Meal } from './api';
 import { LogSheet } from './components/LogSheet';
 import { TabBar, VIEWS } from './components/TabBar';
 import { localDateStr } from './lib/dates';
+import { rollToday } from './lib/logging';
 import { Today } from './screens/Today';
 import { Trends } from './screens/Trends';
 import { SettingsScreen } from './screens/Settings';
@@ -11,8 +12,22 @@ import { WorkoutSheet } from './components/WorkoutSheet';
 import { WeightSheet } from './components/WeightSheet';
 
 export default function App() {
-  const today = localDateStr(new Date());
+  const [today, setToday] = useState(() => localDateStr(new Date()));
   const [date, setDate] = useState(today);
+
+  // The PWA can sit suspended overnight: when the day changes, move a 'today' view along with it.
+  useEffect(() => {
+    const check = () => {
+      const now = localDateStr(new Date());
+      setToday((prev) => {
+        if (prev !== now) setDate((d) => rollToday(d, prev, now));
+        return now;
+      });
+    };
+    document.addEventListener('visibilitychange', check);
+    const t = setInterval(check, 60_000);
+    return () => { document.removeEventListener('visibilitychange', check); clearInterval(t); };
+  }, []);
   const [active, setActive] = useState(0);
   const views = useRef<HTMLDivElement>(null);
   const settings = useSettings();

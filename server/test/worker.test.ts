@@ -204,3 +204,15 @@ describe('createOllamaClient', () => {
     await expect(c.chat({ model: 'm', prompt: 'p', format: {} })).rejects.toThrow(/ollama pull m/);
   });
 });
+
+describe('unexpected worker errors', () => {
+  it('an unreadable photo fails the meal instead of leaving it analyzing', async () => {
+    const { db, uploadsDir } = setup();
+    fs.mkdirSync(path.join(uploadsDir, '2026-12-12', 'locked.jpg'), { recursive: true }); // a directory: readFileSync throws EISDIR
+    const id = addMeal(db, { image_path: '2026-12-12/locked.jpg' });
+    const { client } = fake([goodResponse()]);
+    expect(await processNextJob({ db, ollama: client, uploadsDir, now: () => NOW })).toBe('failed');
+    expect(getMeal(db, id)!.status).toBe('failed');
+    expect((db.sqlite.prepare('select status from jobs').get() as any).status).toBe('failed');
+  });
+});

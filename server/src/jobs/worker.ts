@@ -7,7 +7,7 @@ import { MEAL_FORMAT, mealPrompt } from '../ai/prompts.js';
 import { parseMealAnalysis, type MealAnalysis } from '../ai/schemas.js';
 import { getMeal, setMealFailed, setMealReady } from '../meals/repo.js';
 import { resolveUpload } from '../storage/images.js';
-import { claimNextJob, completeJob, failJob, requeueJob, resetRunningJobs } from './repo.js';
+import { claimNextJob, completeJob, failJob, requeueJob, resetRunningJobs, type Job } from './repo.js';
 
 export type WorkerDeps = { db: Db; ollama: OllamaClient; uploadsDir: string; now?: () => Date; log?: (msg: string) => void };
 export type WorkResult = 'idle' | 'done' | 'failed' | 'deferred';
@@ -20,6 +20,24 @@ export async function processNextJob(deps: WorkerDeps): Promise<WorkResult> {
   const job = claimNextJob(db, now());
   if (!job) return 'idle';
 
+  try {
+    return await runJob(deps, job, now);
+  } catch (e: any) {
+    // Anything unexpected (file lock, disk error…) must not strand the meal in 'analyzing'.
+    const msg = `Unexpected error: ${e?.message ?? e}`;
+    deps.log?.(`job ${job.id} crashed: ${e?.stack ?? e}`);
+    try {
+      setMealFailed(db, job.meal_id, msg);
+      failJob(db, job.id, msg, now());
+    } catch {
+      /* database itself is failing; the job stays 'running' and is requeued at next boot */
+    }
+    return 'failed';
+  }
+}
+
+async function runJob(deps: WorkerDeps, job: Job, now: () => Date): Promise<WorkResult> {
+  const { db } = deps;
   const meal = getMeal(db, job.meal_id);
   if (!meal || job.kind !== 'meal') {
     failJob(db, job.id, meal ? `unsupported job kind ${job.kind}` : 'meal no longer exists', now());
