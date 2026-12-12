@@ -8,6 +8,7 @@ import { registerMealRoutes } from './meals/routes.js';
 import { registerSettingsRoutes } from './settings/routes.js';
 import { registerWeightRoutes } from './weight/routes.js';
 import { registerWorkoutRoutes } from './workouts/routes.js';
+import { mountWeb } from './ops/web.js';
 import { resolveUpload } from './storage/images.js';
 
 export type AppDeps = { config: Config; db: Db; ollamaPing: () => Promise<boolean> };
@@ -30,5 +31,6 @@ export function createApp(deps: AppDeps): Hono {
     if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) return c.notFound();
     return c.body(fs.readFileSync(file), 200, { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=31536000, immutable' });
   });
+  mountWeb(app, deps.config.webDist);
   return app;
 }
