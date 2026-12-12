@@ -8,13 +8,12 @@ export const PROCESSED_WORDS = ['sliced', 'deli', 'luncheon', 'fat', 'free', 'ca
 const STOP = new Set(['and', 'or', 'not', 'near', 'with', 'of', 'the', 'a', 'an', 'in', 'on']);
 
 export function normalizeFoodName(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
 /** Crude singular stem so 'Bananas'/'banana', 'Eggs'/'egg', 'berries'/'berry' compare equal. */
 export function stem(t: string): string {
-  if (t.length > 4 && t.endsWith('ies')) return t.slice(0, -3);
-  if (t.length > 3 && t.endsWith('y')) return t.slice(0, -1);
+  if (t.length > 4 && t.endsWith('ies')) return t.slice(0, -3) + 'y';
   if (t.length > 4 && t.endsWith('oes')) return t.slice(0, -2);
   if (t.length > 3 && t.endsWith('s') && !/(ss|us|is)$/.test(t)) return t.slice(0, -1);
   return t;
@@ -57,7 +56,8 @@ export function resolveDirect(db: Db, name: string, state: string): FoodRef | nu
 
 /** FTS query from free text: every token quoted and prefix-matched, so user/model text can't inject FTS syntax. */
 export function ftsQuery(name: string): string | null {
-  const toks = [...words(name)].filter((t) => !STOP.has(t));
+  // Raw words: the FTS porter tokenizer does its own stemming, and our crude stem would break prefixes.
+  const toks = [...new Set(normalizeFoodName(name).split(' ').filter(Boolean))].filter((t) => !STOP.has(t));
   return toks.length ? toks.map((t) => `"${t}"*`).join(' ') : null;
 }
 
@@ -73,7 +73,7 @@ export function searchFoods(db: Db, q: string, limit = 20): (FoodRef & { state: 
 export function shortlist(db: Db, name: string, state: string, limit = 8): FoodRef[] {
   const itemWords = words(name);
   // 'fried' items are commonly coated, so they may match batter/breaded/crispy entries too
-  const allowed = new Set([...itemWords, ...(itemWords.has('fried') ? ['batter', 'battered', 'breaded', 'crispy'].map(stem) : [])]);
+  const allowed = new Set([...itemWords, ...(itemWords.has('fried') || itemWords.has('fry') ? ['fried'] : []), ...(itemWords.has('fried') ? ['batter', 'battered', 'breaded', 'crispy'].map(stem) : [])]);
   const banned = PREP_WORDS.filter((w) => !allowed.has(w));
   const itemState = state === 'raw' || state === 'cooked' ? state : '';
   // Rank (spec §5.4): same cooking state, then USDA names whose leading term is exactly the food

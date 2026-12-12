@@ -76,6 +76,7 @@ export function loadUsdaFoods(dir: string): UsdaFood[] {
     for (const r of rows(path.join(base, 'food_nutrient.csv'))) {
       const id = Number(r.fdc_id);
       if (!kept.has(id)) continue;
+      if (r.amount.trim() === '') continue; // empty cell = not measured, not zero
       const amount = Number(r.amount);
       if (!Number.isFinite(amount)) continue;
       if (!nutrients.has(id)) nutrients.set(id, new Map());
@@ -87,7 +88,8 @@ export function loadUsdaFoods(dir: string): UsdaFood[] {
       const fat = n.get(N.fat) ?? n.get(N.fatNlea) ?? 0;
       const carbs = n.get(N.carbs) ?? n.get(N.carbsSum) ?? 0;
       const kcal = n.get(N.kcal) ?? n.get(N.kcalSpecific) ?? n.get(N.kcalGeneral) ?? Math.round(4 * protein + 4 * carbs + 9 * fat);
-      if (!n.size) continue; // no nutrient data at all: useless for grounding
+      const MACRO_CODES = [N.kcal, N.kcalSpecific, N.kcalGeneral, N.protein, N.fat, N.fatNlea, N.carbs, N.carbsSum];
+      if (!MACRO_CODES.some((c) => n.has(c))) continue; // no energy or macro data: useless for grounding
       foods.push({ fdc_id: id, name: f.name, category: f.category, state: stateOf(f.name), kcal, protein, carbs, fat });
     }
   }
@@ -105,4 +107,12 @@ export function seedNutrition(db: Db, foods: UsdaFood[]): number {
     for (const f of foods) ins.run(f.name, f.category, f.state, f.fdc_id, f.kcal, f.protein, f.carbs, f.fat);
   })();
   return foods.length;
+}
+
+/** Loads every USDA CSV under dir and replaces the food table. Refuses to wipe it when nothing is found. */
+export function seedFromDir(db: Db, dir: string): number {
+  if (!fs.existsSync(dir) || !findFoodFiles(dir).length) throw new Error(`No USDA food.csv found under ${dir}. Unzip the downloads there first.`);
+  const foods = loadUsdaFoods(dir);
+  if (!foods.length) throw new Error(`No SR Legacy or Foundation foods found under ${dir}; the food table was left unchanged.`);
+  return seedNutrition(db, foods);
 }

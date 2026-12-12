@@ -1,6 +1,7 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppDeps } from '../app.js';
+import type { Db } from '../db/open.js';
 import { scaleItem, type MealItem } from '../domain/nutrition.js';
 import { applyFood } from '../nutrition/ground.js';
 import { lookupFood, rememberAlias } from '../nutrition/match.js';
@@ -32,6 +33,11 @@ const PatchBody = z
   })
   .strict();
 
+/** Spec §5.5: an item matched to a food is recomputed from per-100g values, not by scaling rounded macros. */
+function rescale(db: Db, item: MealItem, grams: number): MealItem {
+  const food = item.food_ref ? lookupFood(db, item.food_ref) : null;
+  return food ? applyFood({ ...item, grams }, food) : scaleItem(item, grams);
+}
 export function registerMealRoutes(app: Hono, deps: AppDeps) {
   const { db, config } = deps;
 
@@ -71,10 +77,11 @@ export function registerMealRoutes(app: Hono, deps: AppDeps) {
         nextItems = [...meal.items];
         for (const e of p.items as { index: number; grams: number }[]) {
           if (e.index >= nextItems.length) return c.json({ error: 'no such item' }, 400);
-          nextItems[e.index] = scaleItem(nextItems[e.index], e.grams);
+          nextItems[e.index] = rescale(db, nextItems[e.index], e.grams);
         }
       } else {
-        nextItems = p.items as MealItem[];
+        // Matched items are recomputed from the food per 100 g; client macros are only trusted for unmatched ones.
+        nextItems = (p.items as MealItem[]).map((i) => (i.food_ref ? rescale(db, i, i.grams) : i));
       }
     }
     let alias: { name: string; state: string; food_ref: string } | null = null;
