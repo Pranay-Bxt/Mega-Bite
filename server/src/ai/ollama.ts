@@ -5,7 +5,7 @@ export class OllamaUnavailableError extends Error {
   }
 }
 
-export type ChatRequest = { model: string; prompt: string; imageBase64?: string; format: object };
+export type ChatRequest = { model: string; prompt: string; imageBase64?: string; format: object; temperature?: number };
 export type OllamaClient = {
   chat(req: ChatRequest): Promise<string>;
   ping(): Promise<boolean>;
@@ -16,7 +16,7 @@ export const CHAT_TIMEOUT_MS = 180_000;
 export function createOllamaClient(baseUrl: string, fetchImpl: typeof fetch = fetch): OllamaClient {
   const base = baseUrl.replace(/\/$/, '');
   return {
-    async chat({ model, prompt, imageBase64, format }) {
+    async chat({ model, prompt, imageBase64, format, temperature = 0.1 }) {
       let res: Response;
       try {
         res = await fetchImpl(`${base}/api/chat`, {
@@ -28,7 +28,7 @@ export function createOllamaClient(baseUrl: string, fetchImpl: typeof fetch = fe
             stream: false,
             keep_alive: '10m',
             format,
-            options: { temperature: 0.1 },
+            options: { temperature },
             messages: [{ role: 'user', content: prompt, ...(imageBase64 ? { images: [imageBase64] } : {}) }],
           }),
         });
