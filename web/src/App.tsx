@@ -75,7 +75,7 @@ export default function App() {
                 onOpenMeal={setEditing} onAddWorkout={() => setWorkoutOpen(true)} onWeight={() => setWeightOpen(true)}
               />
             )}
-            {v.id === 'trends' && <Trends today={today} onOpenDay={(d) => { setDate(d); select(0); }} />}
+            {v.id === 'trends' && <Trends today={today} onOpenDay={(d) => { setDate(d); select(0); }} onOpenSettings={() => select(2)} />}
             {v.id === 'settings' && <SettingsScreen />}
           </section>
         ))}

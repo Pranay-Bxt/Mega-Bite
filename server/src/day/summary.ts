@@ -46,8 +46,9 @@ export function monthBriefs(db: Db, year: number, month: number): DayBrief[] {
   return Array.from({ length: days }, (_, i) => dayBrief(db, `${year}-${pad(month)}-${pad(i + 1)}`));
 }
 
-/** Month view totals: the deficit summed over logged days, and the fat it stands for. */
-export function monthTotals(days: DayBrief[]) {
+/** Month view totals: the deficit summed over finished logged days (before `today`), and the fat it stands for. */
+export function monthTotals(all: DayBrief[], today?: string) {
+  const days = today ? all.filter((d) => d.date < today) : all;
   const withDeficit = days.filter((d) => d.deficit !== null);
   const total = withDeficit.reduce((a, d) => a + d.deficit!, 0);
   return {

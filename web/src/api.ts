@@ -22,7 +22,23 @@ export type Settings = {
   weightKg: number; dailyCalorieGoal: number; dailyProteinGoal: number; eatBackPct: 0 | 50 | 100;
   ollamaModel: string; chips: { label: string; text: string }[];
   metDefaults: Record<'football' | 'gym' | 'running' | 'walking', number>; targetDeficitKcal: number;
+  sex: 'male' | 'female' | null; age: number | null; heightCm: number | null; activity: Activity | null;
+  goalMode: GoalMode; maintenanceKcal: number | null; goalSetOn: string | null; goalStartKg: number | null;
 };
+export type Activity = 'desk' | 'feet' | 'physical';
+export type GoalMode = 'cut' | 'maintain' | 'gain';
+export type Pace = { days_per_kg: number; kg_per_week: number };
+export type Goal = {
+  today: string; weight_kg: number; profile_complete: boolean; bmr: number | null; formula: number | null;
+  measured: { kcal: number; tdee: number; logged_days: number } | { reason: string; logged_days: number };
+  current: {
+    mode: GoalMode; amount: number; goal: number; maintenance: number | null; set_on: string | null;
+    start_kg: number | null; days_since: number | null; change_kg: number | null; pace: Pace | null;
+  };
+  check_in_due: boolean;
+  suggestion: { maintenance: number; source: 'measured' | 'formula'; goal: number } | null;
+};
+export type MonthView = { year: number; month: number; days: DayBrief[]; logged_days: number; total_deficit: number | null; fat_kg: number | null };
 export type FoodRef = { food_ref: string; name: string; kcal: number; protein: number; carbs: number; fat: number };
 export type Totals = { calories: number; protein_g: number; carbs_g: number; fat_g: number };
 export type Day = {
@@ -33,7 +49,7 @@ export type Day = {
 export type DayStatus = 'hit' | 'miss' | 'none';
 export type DayBrief = {
   date: string; calories: number; protein_g: number; allowance: number; exercise_kcal: number;
-  status: DayStatus; workouts: number; weight_kg: number | null; ema_kg: number | null;
+  status: DayStatus; workouts: number; weight_kg: number | null; ema_kg: number | null; deficit: number | null;
 };
 export type Week = {
   end: string; days: DayBrief[]; logged_days: number; workout_days: number; avg_calories: number;
@@ -79,7 +95,9 @@ export const api = {
   logWeight: (date_str: string, weight_kg: number) => call<{ ok: true }>('/api/weight', jsonInit('POST', { date_str, weight_kg })),
   searchFoods: (q: string) => call<{ foods: FoodRef[] }>(`/api/foods/search?q=${encodeURIComponent(q)}`),
   week: (end: string, today?: string) => call<Week>(`/api/week/${end}${today ? `?today=${today}` : ''}`),
-  calendar: (year: number, month: number) => call<{ year: number; month: number; days: DayBrief[] }>(`/api/calendar/${year}/${month}`),
+  calendar: (year: number, month: number, today?: string) => call<MonthView>(`/api/calendar/${year}/${month}${today ? `?today=${today}` : ''}`),
+  goal: (today: string) => call<Goal>(`/api/goal?today=${today}`),
+  applyGoal: (body: { maintenance: number; mode: GoalMode; amount: number; today: string }) => call<Goal>('/api/goal/apply', jsonInit('POST', body)),
   weight: (days: number) => call<{ series: WeightPoint[] }>(`/api/weight?days=${days}`),
   scanLabel: (form: FormData) => call<{ draft: FoodDraft }>('/api/foods/scan-label', { method: 'POST', body: form }),
   savedFoods: () => call<{ foods: SavedFood[] }>('/api/foods/saved'),
@@ -102,11 +120,15 @@ export function useDay(date: string) {
 export function useWeek(end: string) {
   return useQuery({ queryKey: ['week', end], queryFn: () => api.week(end, end) });
 }
-export function useCalendar(year: number, month: number) {
-  return useQuery({ queryKey: ['calendar', year, month], queryFn: () => api.calendar(year, month) });
+export function useCalendar(year: number, month: number, today?: string) {
+  return useQuery({ queryKey: ['calendar', year, month, today], queryFn: () => api.calendar(year, month, today) });
 }
 export function useWeightSeries(days: number) {
   return useQuery({ queryKey: ['weight', days], queryFn: async () => (await api.weight(days)).series });
+}
+
+export function useGoal(today: string) {
+  return useQuery({ queryKey: ['goal', today], queryFn: () => api.goal(today) });
 }
 
 export function useSavedFoods() {
@@ -131,7 +153,7 @@ export function useApiMutation<A, R>(fn: (a: A) => Promise<R>) {
       void qc.invalidateQueries({ queryKey: ['day'] });
       void qc.invalidateQueries({ queryKey: ['settings'] });
       void qc.invalidateQueries({ queryKey: ['usuals'] });
-      for (const k of ['week', 'calendar', 'weight', 'saved-foods']) void qc.invalidateQueries({ queryKey: [k] });
+      for (const k of ['week', 'calendar', 'weight', 'saved-foods', 'goal']) void qc.invalidateQueries({ queryKey: [k] });
     },
   });
 }

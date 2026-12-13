@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, useApiMutation, useSettings, type Settings } from '../api';
 import { useTheme, type ThemePref } from '../lib/theme';
 import { SavedFoods } from '../components/SavedFoods';
+import { GoalSection } from '../components/GoalSection';
 
 const MET_LABELS = { football: 'Football', gym: 'Gym', running: 'Running', walking: 'Walking' } as const;
 
@@ -33,6 +34,10 @@ export function SettingsScreen() {
   return (
     <div className="view-inner space-y-5">
       <h1 className="display text-[clamp(1.5rem,6vw,1.9rem)]">Settings</h1>
+
+      <Section title="Your goal">
+        <GoalSection />
+      </Section>
 
       <Section title="Your foods">
         <SavedFoods />

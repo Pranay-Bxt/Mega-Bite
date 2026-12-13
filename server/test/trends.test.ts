@@ -36,6 +36,17 @@ describe('day status (allowance 2100, hit = within 150 kcal either way)', () => 
     expect(body).toMatchObject({ total_deficit: 1200, fat_kg: 0.16, logged_days: 2 });
   });
 
+  it('leaves the unfinished day out of the month total', async () => {
+    const { app, db } = makeApp();
+    const { updateSettings } = await import('../src/db/settings.js');
+    updateSettings(db, { maintenanceKcal: 2800 });
+    insertReadyMeal(db, { date_str: '2026-12-01', calories: 2000 });
+    insertReadyMeal(db, { date_str: '2026-12-02', calories: 500 });
+    const { body } = await get(app, '/api/calendar/2026/12?today=2026-12-02');
+    expect(body.days[1].deficit).toBe(2300);
+    expect(body).toMatchObject({ total_deficit: 800, logged_days: 1 });
+  });
+
   it('shows workouts and weigh-ins on their days', async () => {
     const { app } = makeApp();
     await post(app, '/api/weight', { date_str: '2026-02-03', weight_kg: 90 });

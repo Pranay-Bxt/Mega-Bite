@@ -36,7 +36,8 @@ export function registerDayRoutes(app: Hono, { db }: AppDeps) {
     const year = Number(c.req.param('year')), month = Number(c.req.param('month'));
     if (!/^\d{4}$/.test(c.req.param('year')) || !Number.isInteger(month) || month < 1 || month > 12) return c.json({ error: 'bad month' }, 400);
     const days = monthBriefs(db, year, month);
-    return c.json({ year, month, days, ...monthTotals(days) });
+    const today = c.req.query('today');
+    return c.json({ year, month, days, ...monthTotals(days, today && DateStr.safeParse(today).success ? today : undefined) });
   });
 
   app.get('/api/week/:date', (c) => {

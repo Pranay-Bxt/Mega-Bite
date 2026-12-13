@@ -1,9 +1,14 @@
+import { useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { ChevronLeft, ChevronRight, Dumbbell, Scale, Trash2 } from 'lucide-react';
-import { api, useApiMutation, useDay, type Meal, type Workout } from '../api';
+import { api, useApiMutation, useDay, useWeightSeries, type Meal, type Workout } from '../api';
 import { CalorieRing } from '../components/CalorieRing';
 import { MacroBars } from '../components/MacroBars';
 import { MealCard } from '../components/MealCard';
+import { MonthSheet } from '../components/MonthSheet';
+import { WeekStrip } from '../components/WeekStrip';
+import { WeightChart } from '../components/WeightChart';
+import { groupMeals } from '../lib/home';
 import { addDays, prettyDay } from '../lib/dates';
 
 type Props = {
@@ -24,6 +29,9 @@ export function Today({ date, today, setDate, onOpenMeal, onAddWorkout, onWeight
   const retry = useApiMutation((id: number) => api.retryMeal(id));
   const removeWorkout = useApiMutation((id: number) => api.deleteWorkout(id));
   const d = day.data;
+  const weights = useWeightSeries(30);
+  const [monthOpen, setMonthOpen] = useState(false);
+  const groups = d ? groupMeals(d.meals, date === today) : [];
 
   return (
     <div className="view-inner lg:max-w-[1100px]">
@@ -43,6 +51,9 @@ export function Today({ date, today, setDate, onOpenMeal, onAddWorkout, onWeight
         </button>
       </header>
 
+      <WeekStrip date={date} today={today} setDate={setDate} onMonth={() => setMonthOpen(true)} />
+      <MonthSheet open={monthOpen} onClose={() => setMonthOpen(false)} date={date} today={today} onOpenDay={setDate} />
+
       {day.isError && (
         <div className="glass card mb-4 p-5 text-center">
           <p className="mb-3 font-medium">Can’t reach your laptop right now.</p>
@@ -51,7 +62,8 @@ export function Today({ date, today, setDate, onOpenMeal, onAddWorkout, onWeight
       )}
 
       <div className="lg:grid lg:grid-cols-[minmax(0,420px)_1fr] lg:gap-6">
-        <section className="glass card mb-5 p-5 lg:self-start" aria-label="Today's totals">
+        <div className="lg:self-start">
+        <section className="glass card mb-5 p-5" aria-label="Today's totals">
           {d ? (
             <>
               <CalorieRing eaten={d.totals.calories} allowance={d.allowance} />
@@ -72,19 +84,45 @@ export function Today({ date, today, setDate, onOpenMeal, onAddWorkout, onWeight
           )}
         </section>
 
+          <section className="glass card mb-5 p-5" aria-label="Weight trend">
+            <div className="mb-2 flex items-baseline justify-between">
+              <h2 className="text-[17px] font-bold">Weight</h2>
+              <span className="text-[13px] text-muted">Last 30 days</span>
+            </div>
+            {weights.data && weights.data.length > 0
+              ? <WeightChart series={weights.data} />
+              : <p className="text-muted">Log your morning weight to see your trend here.</p>}
+          </section>
+        </div>
+
         <div>
           <section className="mb-5" aria-label="Meals">
             <h2 className="mb-2 text-[17px] font-bold">Meals</h2>
-            {d && d.meals.length === 0 && (
-              <p className="row p-5 text-center text-muted">Nothing logged yet. Tap the camera to add your first meal.</p>
+            {d && d.meals.length === 0 && date !== today && (
+              <p className="row p-5 text-center text-muted">Nothing logged this day.</p>
             )}
-            <ul className="space-y-2">
-              <AnimatePresence initial={false}>
-                {d?.meals.map((m) => (
-                  <MealCard key={m.id} meal={m} onOpen={() => onOpenMeal(m)} onRetry={() => retry.mutate(m.id)} />
-                ))}
-              </AnimatePresence>
-            </ul>
+            <div className="space-y-4">
+              {groups.map((g) => (
+                <div key={g.type}>
+                  <div className="mb-1.5 flex items-baseline justify-between px-1">
+                    <h3 className="text-[15px] font-semibold">{g.label}</h3>
+                    <span className="num text-[13px] text-muted">{g.meals.length ? `${g.calories.toLocaleString()} kcal` : '—'}</span>
+                  </div>
+                  {g.meals.length > 0 && (
+                    <ul className="space-y-2">
+                      <AnimatePresence initial={false}>
+                        {g.meals.map((m) => (
+                          <MealCard key={m.id} meal={m} onOpen={() => onOpenMeal(m)} onRetry={() => retry.mutate(m.id)} />
+                        ))}
+                      </AnimatePresence>
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+            {d && d.meals.length === 0 && date === today && (
+              <p className="mt-2 px-1 text-[13px] text-muted">Tap the camera to add your first meal.</p>
+            )}
           </section>
 
           <section aria-label="Workouts">
