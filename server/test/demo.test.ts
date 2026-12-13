@@ -47,3 +47,12 @@ describe('demo data', () => {
     expect(count(db, 'workout_logs')).toBe(0);
   });
 });
+
+describe('demo realism', () => {
+  it('includes at least one day over target', async () => {
+    const { weekSummary } = await import('../src/day/summary.js');
+    const db = openDb(':memory:');
+    seedDemo(db, TODAY);
+    expect(weekSummary(db, TODAY).days.some((d) => d.status === 'miss')).toBe(true);
+  });
+});

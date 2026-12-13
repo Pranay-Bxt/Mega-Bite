@@ -64,3 +64,16 @@ describe('GET /api/week/:date', () => {
     expect((await get(makeApp().app, '/api/week/2026-13-01')).status).toBe(400);
   });
 });
+
+describe('week averages skip the unfinished day', () => {
+  it('leaves today out of the averages but keeps its bar', async () => {
+    const { app, db } = makeApp();
+    insertReadyMeal(db, { date_str: '2026-12-12', calories: 2000 });
+    insertReadyMeal(db, { date_str: '2026-12-13', calories: 600 });
+    const { body } = await get(app, '/api/week/2026-12-13?today=2026-12-13');
+    expect(body).toMatchObject({ logged_days: 1, avg_calories: 2000, avg_under_allowance: 100 });
+    expect(body.days[6]).toMatchObject({ date: '2026-12-13', calories: 600 });
+    const all = await get(app, '/api/week/2026-12-13');
+    expect(all.body.avg_calories).toBe(1300);
+  });
+});

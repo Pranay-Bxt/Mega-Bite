@@ -23,7 +23,7 @@ const D: Tpl[] = [
   { summary: 'Chicken pesto pasta', items: [['cooked pasta', 250, 393, 14.5, 76.8, 2.3], ['chicken breast', 150, 248, 46.5, 0, 5.4], ['pesto', 30, 140, 1.8, 1.8, 14]] },
   { summary: 'Turkey chili with rice', items: [['turkey mince', 200, 340, 40, 0, 20], ['kidney beans', 150, 198, 13.4, 35.6, 0.8], ['chopped tomatoes', 200, 36, 1.8, 7.8, 0.2], ['cooked rice', 120, 156, 3.2, 34.3, 0.3]] },
 ];
-const PIZZA: Tpl = { summary: 'Pizza night', items: [['pepperoni pizza', 300, 798, 33, 99, 30], ['cola', 330, 139, 0, 35, 0]] };
+const PIZZA: Tpl = { summary: 'Pizza night', items: [['pepperoni pizza', 300, 798, 33, 99, 30], ['cola', 330, 139, 0, 35, 0], ['vanilla ice cream', 200, 414, 7, 47.2, 22]] };
 const SNACKS: Tpl[] = [
   { summary: 'Protein shake', items: [['whey protein', 30, 120, 24, 3, 1.5], ['milk', 300, 186, 9.6, 14.4, 10]] },
   { summary: 'Apple and peanut butter', items: [['apple', 182, 95, 0.5, 25, 0.3], ['peanut butter', 20, 118, 5, 4, 10]] },

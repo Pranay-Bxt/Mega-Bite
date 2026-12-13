@@ -30,6 +30,17 @@ export type Day = {
   meals: Meal[]; workouts: Workout[]; weight: { weight_kg: number; ema_kg: number } | null;
 };
 
+export type DayStatus = 'hit' | 'miss' | 'none';
+export type DayBrief = {
+  date: string; calories: number; protein_g: number; allowance: number; exercise_kcal: number;
+  status: DayStatus; workouts: number; weight_kg: number | null; ema_kg: number | null;
+};
+export type Week = {
+  end: string; days: DayBrief[]; logged_days: number; workout_days: number; avg_calories: number;
+  avg_protein_g: number; avg_under_allowance: number; weight_change_kg: number | null;
+};
+export type WeightPoint = { date_str: string; weight_kg: number; ema_kg: number };
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -61,6 +72,9 @@ export const api = {
   deleteWorkout: (id: number) => call<void>(`/api/workouts/${id}`, { method: 'DELETE' }),
   logWeight: (date_str: string, weight_kg: number) => call<{ ok: true }>('/api/weight', jsonInit('POST', { date_str, weight_kg })),
   searchFoods: (q: string) => call<{ foods: FoodRef[] }>(`/api/foods/search?q=${encodeURIComponent(q)}`),
+  week: (end: string, today?: string) => call<Week>(`/api/week/${end}${today ? `?today=${today}` : ''}`),
+  calendar: (year: number, month: number) => call<{ year: number; month: number; days: DayBrief[] }>(`/api/calendar/${year}/${month}`),
+  weight: (days: number) => call<{ series: WeightPoint[] }>(`/api/weight?days=${days}`),
   settings: () => call<{ settings: Settings }>('/api/settings'),
   saveSettings: (patch: Partial<Settings>) => call<{ settings: Settings }>('/api/settings', jsonInit('PUT', patch)),
 };
@@ -73,6 +87,16 @@ export function useDay(date: string) {
     refetchInterval: (q) => (q.state.data?.meals.some((m) => m.status === 'analyzing') ? 3000 : false),
     refetchIntervalInBackground: false,
   });
+}
+
+export function useWeek(end: string) {
+  return useQuery({ queryKey: ['week', end], queryFn: () => api.week(end, end) });
+}
+export function useCalendar(year: number, month: number) {
+  return useQuery({ queryKey: ['calendar', year, month], queryFn: () => api.calendar(year, month) });
+}
+export function useWeightSeries(days: number) {
+  return useQuery({ queryKey: ['weight', days], queryFn: async () => (await api.weight(days)).series });
 }
 
 export function useSettings() {
@@ -93,6 +117,7 @@ export function useApiMutation<A, R>(fn: (a: A) => Promise<R>) {
       void qc.invalidateQueries({ queryKey: ['day'] });
       void qc.invalidateQueries({ queryKey: ['settings'] });
       void qc.invalidateQueries({ queryKey: ['usuals'] });
+      for (const k of ['week', 'calendar', 'weight']) void qc.invalidateQueries({ queryKey: [k] });
     },
   });
 }

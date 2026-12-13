@@ -18,6 +18,9 @@
   --accent: hsl(168 70% 32%);
   --accent-glow: hsl(168 75% 50%);
   --signal: hsl(32 92% 50%);
+  /* Chart status colours, checked for colour-blind separation and 3:1 contrast on --paper. */
+  --chart-hit: #188b74;
+  --chart-miss: #bd5a0f;
   --danger: hsl(4 70% 48%);
   --shadow-rgb: 14 26 23;
   --shadow-strength: 0.045;
@@ -37,6 +40,8 @@
   --accent: hsl(168 65% 48%);
   --accent-glow: hsl(168 70% 55%);
   --signal: hsl(36 95% 58%);
+  --chart-hit: #27a58c;
+  --chart-miss: #ca7016;
   --danger: hsl(4 80% 62%);
   --shadow-rgb: 0 0 0;
   --shadow-strength: 0.22;

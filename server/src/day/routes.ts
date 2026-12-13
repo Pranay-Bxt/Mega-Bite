@@ -41,6 +41,7 @@ export function registerDayRoutes(app: Hono, { db }: AppDeps) {
   app.get('/api/week/:date', (c) => {
     const date = c.req.param('date');
     if (!DateStr.safeParse(date).success) return c.json({ error: 'bad date' }, 400);
-    return c.json(weekSummary(db, date));
+    const today = c.req.query('today');
+    return c.json(weekSummary(db, date, today && DateStr.safeParse(today).success ? today : undefined));
   });
 }

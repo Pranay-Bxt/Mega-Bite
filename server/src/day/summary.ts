@@ -42,9 +42,10 @@ export function monthBriefs(db: Db, year: number, month: number): DayBrief[] {
   return Array.from({ length: days }, (_, i) => dayBrief(db, `${year}-${pad(month)}-${pad(i + 1)}`));
 }
 
-export function weekSummary(db: Db, end: string) {
+/** `today`, when given, is still being eaten: it keeps its bar but stays out of the averages. */
+export function weekSummary(db: Db, end: string, today?: string) {
   const days = Array.from({ length: 7 }, (_, i) => dayBrief(db, addDays(end, i - 6)));
-  const logged = days.filter((d) => d.status !== 'none');
+  const logged = days.filter((d) => d.status !== 'none' && (!today || d.date < today));
   const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
   const emas = days.filter((d) => d.ema_kg !== null).map((d) => d.ema_kg!);
   return {
