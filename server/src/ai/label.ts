@@ -40,6 +40,8 @@ type Column = NonNullable<z.infer<typeof Col>>;
 
 export type LabelDraft = {
   name: string; brand: string | null; default_serving_g: number;
+  /** Something the user should check against the pack before saving. */
+  warning?: string;
   kcal_per_100g: number; protein_per_100g: number; carbs_per_100g: number; fat_per_100g: number;
 };
 
@@ -59,17 +61,26 @@ export function parseLabel(raw: string): LabelDraft {
   if (!l.is_label) throw new LabelError("That doesn't look like a nutrition label. Photograph the nutrition table on the pack.");
   const fromServing = l.per_serving && l.serving_g ? scale(l.per_serving, 100 / l.serving_g) : null;
   let v = l.per_100g ?? fromServing;
-  // Small models sometimes copy the per-pack numbers into the per-100 g column; the pack size gives it away.
-  if (l.per_100g && l.per_serving && fromServing && l.serving_g !== 100
-    && close(l.per_100g.kcal, l.per_serving.kcal) && !close(l.per_100g.kcal, fromServing.kcal)) v = fromServing;
+  const warnings: string[] = [];
+  // Identical columns mean one was copied, and the photo can't tell us which: keep per 100 g and ask.
+  if (l.per_100g && l.per_serving && l.serving_g && l.serving_g !== 100 && close(l.per_100g.kcal, l.per_serving.kcal)) {
+    warnings.push('Both columns read the same, so check these per-100 g numbers against the pack.');
+  }
   if (!v) {
     throw new LabelError(l.per_serving
       ? 'The label shows values per serving but no serving size. Enter the values per 100 g yourself.'
       : UNREADABLE);
   }
+  // EU labels print kJ first; kJ read as kcal is about 4.2 times what the macros add up to.
+  const atwater = 4 * v.protein_g + 4 * v.carbs_g + 9 * v.fat_g;
+  if (atwater >= 20 && v.kcal / atwater >= 3.6 && v.kcal / atwater <= 4.9) {
+    v = { ...v, kcal: v.kcal / 4.184 };
+    warnings.push('The energy looked like kJ, so it was converted to kcal. Check it against the pack.');
+  }
   if (v.kcal > 950 || v.protein_g > 100 || v.carbs_g > 100 || v.fat_g > 100) throw new LabelError("Those numbers can't be right for 100 g. Check the photo and try again.");
   return {
     name: l.name || 'Scanned food', brand: l.brand || null, default_serving_g: l.serving_g ?? 100,
     kcal_per_100g: Math.round(v.kcal), protein_per_100g: r1(v.protein_g), carbs_per_100g: r1(v.carbs_g), fat_per_100g: r1(v.fat_g),
+    ...(warnings.length ? { warning: warnings.join(' ') } : {}),
   };
 }

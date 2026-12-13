@@ -30,8 +30,8 @@ describe('parseLabel', () => {
     const r = parseLabel(JSON.stringify({ ...LABEL, per_100g: null }));
     expect(r).toMatchObject({ kcal_per_100g: 61, protein_per_100g: 11, carbs_per_100g: 4, fat_per_100g: 0.2, default_serving_g: 200 });
   });
-  it('fixes a per-100 g column that was copied from the per-pack column', () => {
-    expect(parseLabel(JSON.stringify({ ...LABEL, per_100g: POT }))).toMatchObject({ kcal_per_100g: 61, protein_per_100g: 11 });
+  it('flags identical columns instead of guessing which was copied', () => {
+    expect(parseLabel(JSON.stringify({ ...LABEL, per_100g: POT }))).toMatchObject({ kcal_per_100g: 122, warning: expect.stringMatching(/both columns/i) });
   });
   it('refuses a photo that is not a label', () => {
     expect(() => parseLabel(JSON.stringify({ ...LABEL, is_label: false }))).toThrow(/nutrition label/i);

@@ -39,12 +39,16 @@ export function cloneBody(now: Date): CloneBody {
  * One request body per source meal until it succeeds, so a retry after a lost reply reuses the same
  * client_id and the server returns the copy it already made instead of logging a second one.
  */
-export function cloneIds() {
-  const pending = new Map<number, CloneBody>();
+export function cloneIds(maxAgeMs = 3 * 60_000) {
+  const pending = new Map<number, { body: CloneBody; at: number }>();
   return {
     body(sourceId: number, now: Date): CloneBody {
-      if (!pending.has(sourceId)) pending.set(sourceId, cloneBody(now));
-      return pending.get(sourceId)!;
+      const p = pending.get(sourceId);
+      // A retry only makes sense shortly after the failed tap, and never across midnight.
+      if (p && now.getTime() - p.at <= maxAgeMs && p.body.date_str === localDateStr(now)) return p.body;
+      const body = cloneBody(now);
+      pending.set(sourceId, { body, at: now.getTime() });
+      return body;
     },
     done(sourceId: number) { pending.delete(sourceId); },
   };

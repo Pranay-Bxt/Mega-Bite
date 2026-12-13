@@ -63,7 +63,21 @@ export function clearDemo(db: Db) {
     for (const m of marks) {
       if (m.kind === 'meal') n.meals += db.sqlite.prepare('DELETE FROM meal_logs WHERE id = ?').run(Number(m.key)).changes;
       if (m.kind === 'workout') n.workouts += db.sqlite.prepare('DELETE FROM workout_logs WHERE id = ?').run(Number(m.key)).changes;
-      if (m.kind === 'weight') n.weights += db.sqlite.prepare('DELETE FROM weight_logs WHERE date_str = ?').run(m.key).changes;
+      if (m.kind === 'weight') {
+        // Only if it is still the demo value: a weigh-in the user logged over it is theirs.
+        if (m.key.startsWith('{')) {
+          const w = JSON.parse(m.key) as { date: string; kg: number; at: string };
+          n.weights += db.sqlite.prepare('DELETE FROM weight_logs WHERE date_str = ? AND weight_kg = ? AND logged_at = ?').run(w.date, w.kg, w.at).changes;
+        } else {
+          // Marks from the first version hold only the date; demo weigh-ins were always stamped 07:30 local.
+          n.weights += db.sqlite.prepare("DELETE FROM weight_logs WHERE date_str = ? AND logged_at LIKE ? || 'T07:30:00%'").run(m.key, m.key).changes;
+        }
+      }
+    }
+    const prev = marks.find((m) => m.kind === 'settings_weight');
+    if (prev) {
+      const latest = db.sqlite.prepare('SELECT weight_kg FROM weight_logs ORDER BY date_str DESC LIMIT 1').get() as any;
+      updateSettings(db, { weightKg: latest ? latest.weight_kg : Number(prev.key) });
     }
     db.sqlite.prepare('DELETE FROM demo_marks').run();
   })();
@@ -85,8 +99,9 @@ export function seedDemo(db: Db, today: string) {
 
       const real = db.sqlite.prepare('SELECT 1 FROM weight_logs WHERE date_str = ?').get(date);
       if (!real) {
-        db.sqlite.prepare('INSERT INTO weight_logs (date_str, weight_kg, logged_at) VALUES (?, ?, ?)').run(date, WEIGHTS[i], `${date}T07:30:00${offset()}`);
-        mark(db, 'weight', date); n.weights++;
+        const at = `${date}T07:30:00${offset()}`;
+        db.sqlite.prepare('INSERT INTO weight_logs (date_str, weight_kg, logged_at) VALUES (?, ?, ?)').run(date, WEIGHTS[i], at);
+        mark(db, 'weight', JSON.stringify({ date, kg: WEIGHTS[i], at })); n.weights++;
       }
       const w = WORKOUTS[i];
       if (w) {
@@ -99,7 +114,10 @@ export function seedDemo(db: Db, today: string) {
       }
     }
     const latest = (db.sqlite.prepare('SELECT date_str, weight_kg FROM weight_logs ORDER BY date_str DESC LIMIT 1').get() as any);
-    if (latest && latest.weight_kg !== getSettings(db).weightKg) updateSettings(db, { weightKg: latest.weight_kg });
+    if (latest && latest.weight_kg !== getSettings(db).weightKg) {
+      mark(db, 'settings_weight', getSettings(db).weightKg); // put back by clearDemo
+      updateSettings(db, { weightKg: latest.weight_kg });
+    }
   })();
   return n;
 }

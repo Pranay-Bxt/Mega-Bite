@@ -42,6 +42,7 @@ export type Week = {
 export type FoodDraft = {
   name: string; brand: string | null; default_serving_g: number;
   kcal_per_100g: number; protein_per_100g: number; carbs_per_100g: number; fat_per_100g: number;
+  warning?: string;
 };
 export type SavedFood = FoodDraft & { id: number; created_at: string };
 export type WeightPoint = { date_str: string; weight_kg: number; ema_kg: number };

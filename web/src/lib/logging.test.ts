@@ -58,9 +58,21 @@ describe('clone ids', () => {
     const { cloneIds } = await import('./logging');
     const ids = cloneIds();
     const a = ids.body(7, new Date(2026, 11, 13, 9));
-    expect(ids.body(7, new Date(2026, 11, 13, 9, 5)).client_id).toBe(a.client_id); // retry after a lost reply
+    expect(ids.body(7, new Date(2026, 11, 13, 9, 1)).client_id).toBe(a.client_id); // retry after a lost reply
     expect(ids.body(8, new Date()).client_id).not.toBe(a.client_id);
     ids.done(7);
     expect(ids.body(7, new Date()).client_id).not.toBe(a.client_id); // a new tap after success is a new copy
+  });
+});
+
+describe('clone ids expire', () => {
+  it('starts a fresh copy after a few minutes or on a new day', async () => {
+    const { cloneIds } = await import('./logging');
+    const ids = cloneIds();
+    const a = ids.body(7, new Date(2026, 11, 13, 23, 50));
+    expect(ids.body(7, new Date(2026, 11, 13, 23, 51)).client_id).toBe(a.client_id);
+    expect(ids.body(7, new Date(2026, 11, 14, 0, 1)).date_str).toBe('2026-12-14');
+    const b = ids.body(9, new Date(2026, 11, 13, 8, 0));
+    expect(ids.body(9, new Date(2026, 11, 13, 12, 0)).client_id).not.toBe(b.client_id);
   });
 });

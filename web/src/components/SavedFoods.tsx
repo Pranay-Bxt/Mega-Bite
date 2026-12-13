@@ -5,8 +5,9 @@ import { compressImage } from '../lib/compress';
 import { logErrorMessage } from '../lib/logging';
 import { Sheet } from './Sheet';
 
+const stripWarning = ({ warning: _w, ...f }: FoodDraft): FoodDraft => f;
 const EMPTY: FoodDraft = { name: '', brand: null, default_serving_g: 100, kcal_per_100g: 0, protein_per_100g: 0, carbs_per_100g: 0, fat_per_100g: 0 };
-type Field = keyof Omit<FoodDraft, 'name' | 'brand'>;
+type Field = keyof Omit<FoodDraft, 'name' | 'brand' | 'warning'>;
 const FIELDS: [Field, string, string][] = [
   ['kcal_per_100g', 'Energy', 'kcal'], ['protein_per_100g', 'Protein', 'g'], ['carbs_per_100g', 'Carbs', 'g'],
   ['fat_per_100g', 'Fat', 'g'], ['default_serving_g', 'Usual serving', 'g'],
@@ -26,6 +27,7 @@ export function SavedFoods() {
   const remove = useApiMutation((id: number) => api.deleteFood(id));
 
   const open = (d: FoodDraft, fromScan: boolean) => {
+    setConfirmId(null);
     setDraft(d);
     setScanned(fromScan);
     setText(Object.fromEntries(FIELDS.map(([k]) => [k, String(d[k])])));
@@ -42,7 +44,8 @@ export function SavedFoods() {
     });
   };
   const values = draft && { ...draft, ...Object.fromEntries(FIELDS.map(([k]) => [k, Number((text[k] ?? '').replace(',', '.'))])) } as FoodDraft;
-  const valid = !!values && values.name.trim().length > 0 && FIELDS.every(([k]) => Number.isFinite(values[k]) && values[k] >= 0)
+  const valid = !!values && values.name.trim().length > 0 && FIELDS.every(([k]) => (text[k] ?? '').trim() !== '' && Number.isFinite(values[k]) && values[k] >= 0)
+    && values.kcal_per_100g > 0
     && values.default_serving_g > 0 && values.kcal_per_100g <= 950 && ['protein_per_100g', 'carbs_per_100g', 'fat_per_100g'].every((k) => values[k as Field] <= 100);
 
   return (
@@ -68,7 +71,7 @@ export function SavedFoods() {
                 <div className="num text-[12px] text-muted">{f.brand ? `${f.brand} · ` : ''}{Math.round(f.kcal_per_100g)} kcal · {f.protein_per_100g} g protein per 100 g</div>
               </div>
               <button className="btn-quiet !text-danger !px-3" aria-label={confirmId === f.id ? `Confirm delete ${f.name}` : `Delete ${f.name}`}
-                onClick={() => (confirmId === f.id ? remove.mutate(f.id, { onSettled: () => setConfirmId(null) }) : setConfirmId(f.id))}>
+                onClick={() => (confirmId === f.id ? remove.mutate(f.id, { onSettled: () => setConfirmId(null), onError: (e) => setError(logErrorMessage(e)) }) : setConfirmId(f.id))}>
                 <Trash2 size={16} strokeWidth={1.75} />{confirmId === f.id ? ' Tap again' : ''}
               </button>
             </li>
@@ -82,7 +85,7 @@ export function SavedFoods() {
           <div className="flex items-center gap-2">
             {error && <p className="min-w-0 flex-1 text-[13px] text-danger" role="alert">{error}</p>}
             <button className="btn-primary ml-auto" disabled={!valid || save.isPending}
-              onClick={() => values && save.mutate({ ...values, name: values.name.trim(), brand: values.brand?.trim() || null }, {
+              onClick={() => values && save.mutate({ ...stripWarning(values), name: values.name.trim(), brand: values.brand?.trim() || null }, {
                 onSuccess: () => setDraft(null), onError: (e) => setError(logErrorMessage(e)),
               })}>
               {save.isPending ? 'Saving…' : 'Save food'}
@@ -93,6 +96,7 @@ export function SavedFoods() {
         {draft && (
           <div className="space-y-3">
             {scanned && <p className="text-[13px] text-muted">Read from your photo. Fix anything that looks off. Values are per 100 g.</p>}
+            {draft.warning && <p className="rounded-[14px] bg-track px-3 py-2 text-[13px]" role="status"><span className="font-semibold" style={{ color: 'var(--chart-miss)' }}>Check: </span>{draft.warning}</p>}
             <label className="block"><span className="mb-1 block text-[13px] text-muted">Name</span>
               <input className="field w-full" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Skyr natural" /></label>
             <label className="block"><span className="mb-1 block text-[13px] text-muted">Brand (optional)</span>

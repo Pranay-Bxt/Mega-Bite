@@ -9,17 +9,20 @@ type Props = { open: boolean; onClose: () => void; title: string; children: Reac
 export function Sheet({ open, onClose, title, children, footer }: Props) {
   const reduce = useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
+  // Read through a ref so a parent re-rendering (e.g. while you type) doesn't re-run the focus effect.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current();
     window.addEventListener('keydown', onKey);
     setTimeout(() => { if (!panel.current?.contains(document.activeElement)) panel.current?.focus(); }, 0);
     return () => {
       window.removeEventListener('keydown', onKey);
       prev?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   // Rendered on <body>: a sheet opened from inside a glass card would otherwise be trapped by the card's backdrop-filter.
   return createPortal(

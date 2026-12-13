@@ -89,9 +89,15 @@ export function shortlist(db: Db, name: string, state: string, limit = 8): FoodR
       + (l.every((w) => itemWords.has(w)) ? 2 : l.some((w) => itemWords.has(w)) ? 1 : 0)
       - (processed.some((w) => fw.has(w)) ? 2 : 0);
   };
-  // The user's own foods (scanned labels) sharing a word with the item go first.
+  // The user's own foods (scanned labels) go first when one name contains the other ('skyr' / 'Skyr natural').
+  const sig = (s: Set<string>) => [...s].filter((w) => !STOP.has(w) && !MEASURES.has(w));
+  const item = sig(itemWords);
   const mine: FoodRef[] = (db.sqlite.prepare('SELECT * FROM saved_foods ORDER BY id DESC').all() as any[])
-    .filter((r) => [...words(r.name)].some((w) => itemWords.has(w) && !STOP.has(w)))
+    .filter((r) => {
+      const saved = sig(words(r.name));
+      if (!saved.length || !item.length || saved.some((w) => banned.includes(w))) return false;
+      return item.every((w) => saved.includes(w)) || saved.every((w) => item.includes(w));
+    })
     .slice(0, 3)
     .map(fromSaved);
   return [...mine, ...searchFoods(db, name, 400)
