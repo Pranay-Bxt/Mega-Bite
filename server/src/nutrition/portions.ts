@@ -28,19 +28,25 @@ export function choosePortion(portions: Portion[], unit: string): Portion | null
   if (!want.length || want.some((t) => VAGUE.has(t))) return null;
   const sizes = want.filter((t) => SIZES.has(t));
   const head = want.find((t) => !SIZES.has(t) && !GENERIC.has(t));
+  const quals = want.filter((t) => !SIZES.has(t) && !GENERIC.has(t) && t !== head);
   const parsed = portions.map((p) => {
     const t = tokens(p.label);
-    return { p, head: t.find((w) => !SIZES.has(w)), sizes: t.filter((w) => SIZES.has(w)) };
+    const h = t.find((w) => !SIZES.has(w));
+    return { p, head: h, sizes: t.filter((w) => SIZES.has(w)), extra: t.filter((w) => !SIZES.has(w) && w !== h) };
   });
+  type X = (typeof parsed)[number];
+  // Several portions share the unit ('cup, mashed' / 'cup, sliced'): take the bare one, a lone one, or none.
+  const one = (xs: X[]) => xs.find((x) => !x.extra.length) ?? (xs.length === 1 ? xs[0] : undefined);
 
   const sameSizes = (a: string[]) => a.length === sizes.length && a.every((s) => sizes.includes(s));
   // A named unit ('slice', 'cup', 'tbsp') must match the portion's own unit word.
-  let pool = head ? parsed.filter((x) => x.head === head) : [];
+  let pool = head ? parsed.filter((x) => x.head === head && quals.every((q) => x.extra.includes(q))) : [];
   // Otherwise the unit is the food itself ('egg', 'banana', 'piece'): use its whole-item sizes.
   if (!pool.length) pool = parsed.filter((x) => !x.head && x.sizes.length);
   if (!pool.length) return null;
-  const pick = pool.find((x) => sameSizes(x.sizes))
-    ?? (sizes.length ? undefined : pool.find((x) => !x.sizes.length) ?? pool.find((x) => x.sizes.join() === 'medium') ?? pool.find((x) => x.sizes.join() === 'large'))
-    ?? (sizes.length ? pool.find((x) => sizes.some((s) => x.sizes.includes(s))) ?? pool.find((x) => !x.sizes.length) : undefined);
+  const by = (f: (x: X) => boolean) => one(pool.filter(f));
+  const pick = by((x) => sameSizes(x.sizes))
+    ?? (sizes.length ? undefined : by((x) => x.sizes.join() === 'medium') ?? by((x) => x.sizes.join() === 'large'))
+    ?? (sizes.length ? by((x) => sizes.some((s) => x.sizes.includes(s))) ?? by((x) => !x.sizes.length) : undefined);
   return pick?.p ?? null;
 }

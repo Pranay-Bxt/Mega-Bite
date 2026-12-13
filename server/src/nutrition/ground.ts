@@ -32,10 +32,12 @@ export function hasNutritionData(db: Db): boolean {
 export function plausible(item: MealItem, food: FoodRef): boolean {
   if (item.grams <= 0) return true;
   const fromMacros = 4 * item.protein_g + 4 * item.carbs_g + 9 * item.fat_g;
-  // The model's kcal and its macros often disagree; a match close to either one is the same food.
+  // The model's kcal and its macros often disagree; judge against their geometric mean, not the looser of the two.
   const estimates = [item.calories, fromMacros].map((k) => (k / item.grams) * 100).filter((d) => d >= 5);
   if (!estimates.length) return true; // model gave no usable estimate (e.g. water, black coffee)
-  return estimates.some((d) => food.kcal / d <= 3 && food.kcal / d >= 1 / 3);
+  const ref = estimates.length === 2 ? Math.sqrt(estimates[0] * estimates[1]) : estimates[0];
+  const ratio = food.kcal / ref;
+  return ratio <= 3 && ratio >= 1 / 3;
 }
 
 /** A counted item ('2' × 'slice') takes its grams from the food's USDA portion instead of the model's guess. */
@@ -43,10 +45,14 @@ export function weighCount(db: Db, item: MealItem, food: FoodRef): MealItem {
   if (!item.count || !item.unit) return item;
   // A weight the user wrote ('2 slices, 70g') beats any standard portion.
   if (/\d\s*(g|gram|grams|kg|oz|ml)\b/i.test(item.display_label)) return item;
-  // The model sometimes drops the size from the unit ('slice' for "2 thin slices"): take it from the label.
-  const sizes = (item.display_label.toLowerCase().match(/\b(thin|thick|small|medium|large|jumbo)\b/g) ?? []).filter((w) => !item.unit!.toLowerCase().includes(w));
-  const portion = choosePortion(portionsFor(db, food.food_ref), [...sizes, item.unit].join(' '));
-  return portion ? { ...item, grams: Math.round(item.count * portion.grams * 10) / 10 } : item;
+  // The model sometimes drops the size from the unit ('slice' for "2 thin slices"): take one that sits right before the unit.
+  const head = item.unit.toLowerCase().trim().split(/\s+/).pop()!.replace(/e?s$/, '');
+  const near = new RegExp(`\\b(thin|thick|small|medium|large|jumbo)\\s+${head.replace(/[^a-z]/g, '')}`, 'i').exec(item.display_label);
+  const size = near && !item.unit.toLowerCase().includes(near[1].toLowerCase()) ? near[1].toLowerCase() : '';
+  const portion = choosePortion(portionsFor(db, food.food_ref), `${size} ${item.unit}`.trim());
+  if (!portion) return item;
+  const grams = Math.round(item.count * portion.grams * 10) / 10;
+  return grams <= 5000 ? { ...item, grams } : item;
 }
 
 type Deps = { db: Db; ollama: OllamaClient; model: string; log?: (m: string) => void };
@@ -62,10 +68,14 @@ export async function groundItems(deps: Deps, items: MealItem[]): Promise<MealIt
   const out = [...items];
   const pending: { index: number; candidates: FoodRef[] }[] = [];
   items.forEach((item, index) => {
-    // Over ~950 kcal/100 g is denser than pure fat: the model put a count in 'grams'. Don't ground it.
-    if (item.grams > 0 && (item.calories / item.grams) * 100 > 950) return void (out[index] = { ...item, source: 'ai_fallback' });
+    // Over ~950 kcal/100 g is denser than pure fat: the model put a count in 'grams'. Only a USDA portion can rescue it.
+    const countInGrams = item.grams > 0 && (item.calories / item.grams) * 100 > 950;
+    if (countInGrams && !(item.count && item.unit)) return void (out[index] = { ...item, source: 'ai_fallback' });
     const direct = resolveDirect(db, item.name, item.state);
-    if (direct) return void (out[index] = applyFood(weighCount(db, item, direct), direct));
+    if (direct) {
+      const weighed = weighCount(db, item, direct);
+      return void (out[index] = countInGrams && weighed.grams === item.grams ? { ...item, source: 'ai_fallback' } : applyFood(weighed, direct));
+    }
     const candidates = shortlist(db, item.name, item.state);
     if (candidates.length) pending.push({ index, candidates });
     else out[index] = { ...item, source: 'ai_fallback' };
@@ -89,7 +99,8 @@ export async function groundItems(deps: Deps, items: MealItem[]): Promise<MealIt
     pending.forEach((p, k) => {
       const pick = picks[k];
       const food = pick === null ? null : p.candidates[pick];
-      out[p.index] = food && plausible(items[p.index], food) ? applyFood(weighCount(db, items[p.index], food), food) : { ...items[p.index], source: 'ai_fallback' };
+      const weighed = food ? weighCount(db, items[p.index], food) : items[p.index];
+      out[p.index] = food && plausible(weighed, food) ? applyFood(weighed, food) : { ...items[p.index], source: 'ai_fallback' };
     });
   }
   return out.map(atwaterFix);

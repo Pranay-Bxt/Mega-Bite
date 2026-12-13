@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Star } from 'lucide-react';
 import { api, useApiMutation, useUsuals, type Meal, type Settings } from '../api';
 import { compressImage } from '../lib/compress';
-import { buildMealForm, cloneBody, logErrorMessage, startLogDraft, type LogDraft } from '../lib/logging';
+import { buildMealForm, logErrorMessage, pendingClones, startLogDraft, type LogDraft } from '../lib/logging';
 import { MEAL_TYPES, defaultMealType, type MealType } from '../lib/mealType';
 import { Sheet } from './Sheet';
 
@@ -18,11 +18,11 @@ type Props = {
 
 export function LogSheet({ open, onClose, photo, capturedAt, chips, today, onLogged }: Props) {
   const usuals = useUsuals(today, open && !photo);
-  const again = useApiMutation((m: Meal) => api.cloneMeal(m.id, cloneBody(new Date())));
+  const again = useApiMutation((m: Meal) => api.cloneMeal(m.id, pendingClones.body(m.id, new Date())));
   const logUsual = (m: Meal) => {
     setError(null);
     again.mutate(m, {
-      onSuccess: ({ meal }) => { onLogged(meal); onClose(); },
+      onSuccess: ({ meal }) => { pendingClones.done(m.id); onLogged(meal); onClose(); },
       onError: (e) => setError(logErrorMessage(e)),
     });
   };

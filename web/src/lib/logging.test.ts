@@ -52,3 +52,15 @@ describe('cloneBody', () => {
     expect(cloneBody(new Date(2026, 11, 13, 8, 0)).meal_type).toBe('breakfast');
   });
 });
+
+describe('clone ids', () => {
+  it('reuses the id for a retry of the same meal until it succeeds', async () => {
+    const { cloneIds } = await import('./logging');
+    const ids = cloneIds();
+    const a = ids.body(7, new Date(2026, 11, 13, 9));
+    expect(ids.body(7, new Date(2026, 11, 13, 9, 5)).client_id).toBe(a.client_id); // retry after a lost reply
+    expect(ids.body(8, new Date()).client_id).not.toBe(a.client_id);
+    ids.done(7);
+    expect(ids.body(7, new Date()).client_id).not.toBe(a.client_id); // a new tap after success is a new copy
+  });
+});

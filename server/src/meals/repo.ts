@@ -136,7 +136,12 @@ export function cloneMeal(
         JSON.stringify(src.items), src.calories, src.protein_g, src.carbs_g, src.fat_g, src.ai_confidence);
     return { meal: getMeal(db, Number(r.lastInsertRowid))!, created: true };
   } catch (e: any) {
-    if (e?.code !== 'SQLITE_CONSTRAINT_UNIQUE') throw e;
+    if (e?.code !== 'SQLITE_CONSTRAINT_UNIQUE') {
+      // Nothing was saved, so the copied photo would be orphaned.
+      const file = imagePath && resolveUpload(uploadsDir, imagePath);
+      if (file) fs.rmSync(file, { force: true });
+      throw e;
+    }
     return { meal: getMealByClientId(db, t.client_id)!, created: false };
   }
 }

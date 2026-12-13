@@ -94,6 +94,7 @@ export default function App() {
       />
       <MealEditSheet meal={editing} onClose={() => setEditing(null)} onLogged={onLogged} />
       <Toast
+        key={logged?.id ?? 'none'}
         text={logged ? `Logged ${logged.food_summary} · ${logged.calories} kcal` : null}
         actionLabel="Undo" onDone={clearLogged}
         onAction={() => logged && undo.mutate(logged.id, { onError: (e) => setNotice(`Couldn't undo, so the meal is still logged. ${logErrorMessage(e)}`) })}

@@ -1,7 +1,7 @@
 import { Plus, Repeat, Star, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, useApiMutation, type FoodRef, type Meal, type MealItem } from '../api';
-import { cloneBody, logErrorMessage } from '../lib/logging';
+import { logErrorMessage, pendingClones } from '../lib/logging';
 import { FoodSearch } from './FoodSearch';
 import { MEAL_TYPES, type MealType } from '../lib/mealType';
 import { Sheet } from './Sheet';
@@ -41,9 +41,9 @@ export function MealEditSheet({ meal, onClose, onLogged }: Props) {
   const save = useApiMutation((body: object) => api.patchMeal(meal!.id, body));
   const replace = useApiMutation((body: object) => api.patchMeal(meal!.id, body));
   const remove = useApiMutation(() => api.deleteMeal(meal!.id));
-  const again = useApiMutation(() => api.cloneMeal(meal!.id, cloneBody(new Date())));
+  const again = useApiMutation(() => api.cloneMeal(meal!.id, pendingClones.body(meal!.id, new Date())));
   const logAgain = () => again.mutate(undefined, {
-    onSuccess: ({ meal: copy }) => { onLogged(copy); onClose(); },
+    onSuccess: ({ meal: copy }) => { pendingClones.done(meal!.id); onLogged(copy); onClose(); },
     onError: (e) => setError(logErrorMessage(e)),
   });
   const retry = useApiMutation(() => api.retryMeal(meal!.id));

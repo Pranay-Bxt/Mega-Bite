@@ -67,7 +67,7 @@ function Thumb({ meal }: { meal: Meal }) {
   if (meal.image_url) return <img src={meal.image_url} alt="" className={cls} loading="lazy" />;
   return (
     <div className={`${cls} grid place-items-center bg-track text-muted`}>
-      {meal.entry_mode === 'text' ? <Type size={20} strokeWidth={1.75} /> : <ImageOff size={20} strokeWidth={1.75} />}
+      {meal.entry_mode !== 'photo' ? <Type size={20} strokeWidth={1.75} /> : <ImageOff size={20} strokeWidth={1.75} />}
     </div>
   );
 }

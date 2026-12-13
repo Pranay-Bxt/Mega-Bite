@@ -34,3 +34,19 @@ export type CloneBody = { client_id: string; date_str: string; logged_at: string
 export function cloneBody(now: Date): CloneBody {
   return { client_id: newClientId(), date_str: localDateStr(now), logged_at: localIsoWithOffset(now), meal_type: defaultMealType(now) };
 }
+
+/**
+ * One request body per source meal until it succeeds, so a retry after a lost reply reuses the same
+ * client_id and the server returns the copy it already made instead of logging a second one.
+ */
+export function cloneIds() {
+  const pending = new Map<number, CloneBody>();
+  return {
+    body(sourceId: number, now: Date): CloneBody {
+      if (!pending.has(sourceId)) pending.set(sourceId, cloneBody(now));
+      return pending.get(sourceId)!;
+    },
+    done(sourceId: number) { pending.delete(sourceId); },
+  };
+}
+export const pendingClones = cloneIds();
