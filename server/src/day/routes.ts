@@ -6,6 +6,7 @@ import { listMealsForDate } from '../meals/repo.js';
 import { DateStr } from '../validation.js';
 import { weightForDate } from '../weight/repo.js';
 import { listWorkoutsForDate } from '../workouts/repo.js';
+import { monthBriefs, weekSummary } from './summary.js';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -29,5 +30,17 @@ export function registerDayRoutes(app: Hono, { db }: AppDeps) {
       date, settings, totals, exerciseKcal, allowance: allow, remaining: allow - totals.calories,
       meals, workouts, weight: weightForDate(db, date),
     });
+  });
+
+  app.get('/api/calendar/:year/:month', (c) => {
+    const year = Number(c.req.param('year')), month = Number(c.req.param('month'));
+    if (!/^\d{4}$/.test(c.req.param('year')) || !Number.isInteger(month) || month < 1 || month > 12) return c.json({ error: 'bad month' }, 400);
+    return c.json({ year, month, days: monthBriefs(db, year, month) });
+  });
+
+  app.get('/api/week/:date', (c) => {
+    const date = c.req.param('date');
+    if (!DateStr.safeParse(date).success) return c.json({ error: 'bad date' }, 400);
+    return c.json(weekSummary(db, date));
   });
 }
