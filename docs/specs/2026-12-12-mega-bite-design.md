@@ -307,3 +307,13 @@ Why: the user runs a cut in blocks. They work out maintenance, pick a deficit, s
 - **Home page** (Today) top to bottom: day header; week strip Mon–Sun of the selected day's week (date, kcal, colour; tap a day to open it; a Month button opens the month sheet); totals ring card; 30-day weight chart; meals grouped Breakfast, Lunch, Snacks, Dinner with a kcal subtotal each (time order inside; on today all four headings show, past days only those with meals); exercise.
 - **Month sheet** (also used on Trends): every day's kcal coloured as above, workout dot, month total deficit and ≈ kg fat; previous/next month.
 - Non-goals: macro targets per plan, automatic goal changes, body-fat formulas.
+
+### 5.18 Growth side, daily checks, 30-day challenge and Home overview (Milestone 5, approved 2026-12-13)
+Why: the app becomes one place to watch personal growth, not only fitness. The user wants to log learning hours against goals (Rust, a portfolio), see three simple daily checks, run a public "30 days using my own app" series and screenshot the Home page for Instagram stories.
+- **Tabs**: Home · Fitness · Growth · Settings. Fitness = the existing Today screen with Trends below it.
+- **Growth goals**: name + target hours. Log sessions (goal, date, minutes 15/30/60/90 or typed, optional note). Each goal shows hours logged, % (capped at 100 in the bar), hours to go, and an estimated finish date at the last 14 days' pace (none if no time logged in 14 days). Target editable any time. Goals at ≥ 100% move to a Done list. Deleting a goal deletes its sessions.
+- **Daily checks** (replace any points score): Nutrition green = meals logged and within ±150 kcal of the day's allowance (shows kcal eaten); Training green = any workout logged that day; Upskilling green = learning minutes that day ≥ daily target (one target across all goals, default 60 min, Settings).
+- **30-day challenge**: start date + length (default 30) in Settings. Home shows "Day N of 30", a grid of the challenge days filled by how many checks were green (3 = full day) and the count of full days. Days before the start or after the end are not shown; before the start it says when it begins.
+- **Home overview** (screenshot page, fits one phone screen): challenge, today's three checks, weight trend (hidden by a "hide weight on Home" switch), growth goals bars, training month calendar.
+- **Training calendar**: month grid with a dumbbell for gym, a ball for football, a dot for other workouts. One-tap "Gym today" / "Football today" log a workout of the usual length (Settings, default gym 60 / football 90 min) through the existing workout endpoint, so calories still count.
+- Non-goals: points, streak notifications, sharing pipeline (screenshot only), habits other than these three.
