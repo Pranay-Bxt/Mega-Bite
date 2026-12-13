@@ -1,4 +1,5 @@
 import { BookOpen, Dumbbell, Utensils } from 'lucide-react';
+import { useState } from 'react';
 import { api, useApiMutation, useGrowth, useHome, useSettings, useWeightSeries, type ActivityType, type Challenge } from '../api';
 import { TrainingCalendar } from '../components/TrainingCalendar';
 import { WeightChart } from '../components/WeightChart';
@@ -7,7 +8,7 @@ import { localIsoWithOffset } from '../lib/dates';
 type Props = { today: string; onOpenGrowth: () => void; onOpenSettings: () => void; onOpenDay: (d: string) => void };
 
 const ACT: Partial<Record<ActivityType, string>> = { gym: 'Gym', football: 'Football', running: 'Running', walking: 'Walking', custom: 'Workout' };
-const mins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}` : `${m} min`);
+const mins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
 const prettyToday = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
 /** The overview you screenshot: challenge, today's three checks, weight, growth goals and training days. */
@@ -18,6 +19,18 @@ export function HomeScreen({ today, onOpenGrowth, onOpenSettings, onOpenDay }: P
   const weights = useWeightSeries(30);
   const quick = useApiMutation((a: { type: 'gym' | 'football'; minutes: number }) =>
     api.createWorkout({ date_str: today, logged_at: localIsoWithOffset(new Date()), activity_type: a.type, duration_mins: a.minutes }));
+  const undo = useApiMutation((id: number) => api.deleteWorkout(id));
+  const [last, setLast] = useState<{ id: number; label: string } | null>(null);
+  const [quickError, setQuickError] = useState<string | null>(null);
+  // Stay disabled until Home has refreshed, so a second tap can't log the session twice.
+  const busy = quick.isPending || undo.isPending || home.isFetching;
+  const logQuick = (type: 'gym' | 'football', minutes: number) => {
+    setQuickError(null);
+    quick.mutate({ type, minutes }, {
+      onSuccess: (r) => setLast({ id: r.workout.id, label: `${type === 'gym' ? 'Gym' : 'Football'} · ${minutes} min logged` }),
+      onError: (e) => setQuickError(e.message),
+    });
+  };
   const h = home.data;
   const t = h?.today;
   const goals = (growth.data?.goals ?? []).filter((g) => !g.done);
@@ -52,14 +65,23 @@ export function HomeScreen({ today, onOpenGrowth, onOpenSettings, onOpenDay }: P
               value={t.training.done ? t.training.types.map((x) => ACT[x] ?? x).join(' + ') : 'Not yet'}>
               {!t.training.done && settings && (
                 <span className="flex gap-1.5">
-                  <button className="chip !min-h-[34px] !px-3 text-[13px]" disabled={quick.isPending} onClick={() => quick.mutate({ type: 'gym', minutes: settings.gymMinutes })}>Gym today</button>
-                  <button className="chip !min-h-[34px] !px-3 text-[13px]" disabled={quick.isPending} onClick={() => quick.mutate({ type: 'football', minutes: settings.footballMinutes })}>Football</button>
+                  <button className="chip !min-h-[34px] !px-3 text-[13px]" disabled={busy} onClick={() => logQuick('gym', settings.gymMinutes)}>Gym today</button>
+                  <button className="chip !min-h-[34px] !px-3 text-[13px]" disabled={busy} onClick={() => logQuick('football', settings.footballMinutes)}>Football today</button>
                 </span>
               )}
             </Check>
             <Check icon={<BookOpen size={18} strokeWidth={1.75} />} label="Upskilling" done={t.upskilling.done}
               value={`${mins(t.upskilling.minutes)} / ${mins(t.upskilling.target)}`} />
           </ul>
+          {(last || quickError) && (
+            <p className="mt-3 flex items-center gap-2 text-[13px] text-muted" role="status">
+              {quickError ?? last!.label}
+              {last && !quickError && (
+                <button className="btn-quiet !min-h-[32px] !px-2" disabled={busy}
+                  onClick={() => undo.mutate(last.id, { onSuccess: () => setLast(null), onError: (e) => setQuickError(e.message) })}>Undo</button>
+              )}
+            </p>
+          )}
         </section>
       )}
 

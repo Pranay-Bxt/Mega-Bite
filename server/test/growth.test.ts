@@ -62,3 +62,15 @@ describe('growth and challenge settings', () => {
     expect(getSettings(db)).toMatchObject({ growthDailyMinutes: 90, challengeStart: '2026-12-01', hideWeightHome: true, gymMinutes: 75 });
   });
 });
+
+describe('recent sessions', () => {
+  it('lists the last 7 days of logged time, newest first, so a mistake on another day can be deleted', async () => {
+    const { app } = makeApp();
+    const r = await goal(app, 'Rust', 100);
+    await session(app, r.id, '2026-12-06', 30); // 8 days ago: not listed
+    await session(app, r.id, '2026-12-12', 900);
+    await session(app, r.id, TODAY, 45);
+    const g = await growth(app);
+    expect(g.sessions_recent.map((s: any) => [s.date_str, s.minutes, s.goal_name])).toEqual([[TODAY, 45, 'Rust'], ['2026-12-12', 900, 'Rust']]);
+  });
+});

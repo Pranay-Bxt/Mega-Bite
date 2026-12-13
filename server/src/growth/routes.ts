@@ -54,6 +54,10 @@ export function registerGrowthRoutes(app: Hono, { db }: AppDeps) {
       daily_target_minutes: getSettings(db).growthDailyMinutes,
       sessions_today: db.sqlite.prepare(`SELECT s.id, s.goal_id, g.name AS goal_name, s.minutes, s.note, s.logged_at
         FROM growth_sessions s JOIN growth_goals g ON g.id = s.goal_id WHERE s.date_str = ? ORDER BY s.logged_at`).all(today),
+      // The last 7 days, so time logged on the wrong day or with a typo can still be found and deleted.
+      sessions_recent: db.sqlite.prepare(`SELECT s.id, s.goal_id, g.name AS goal_name, s.date_str, s.minutes, s.note, s.logged_at
+        FROM growth_sessions s JOIN growth_goals g ON g.id = s.goal_id WHERE s.date_str BETWEEN ? AND ?
+        ORDER BY s.date_str DESC, s.logged_at DESC`).all(addDays(today, -6), today),
     });
   });
 

@@ -42,10 +42,11 @@ export function GrowthScreen({ today }: { today: string }) {
             <span className="num text-[15px]"><span className="font-bold">{mins(g.today_minutes)}</span> <span className="text-muted">of {mins(g.daily_target_minutes)}</span></span>
           </div>
           <Bar pct={Math.min(100, (g.today_minutes / g.daily_target_minutes) * 100)} green={g.today_minutes >= g.daily_target_minutes} label="Learning today" />
-          {g.sessions_today.length > 0 && (
-            <ul className="space-y-1 pt-1">
-              {g.sessions_today.map((s) => (
+          {g.sessions_recent.length > 0 && (
+            <ul className="space-y-1 pt-1" aria-label="Time logged in the last 7 days">
+              {g.sessions_recent.map((s) => (
                 <li key={s.id} className="flex items-center gap-2 text-[14px]">
+                  <span className="w-[3.2rem] shrink-0 text-[12px] text-faint">{s.date_str === today ? 'Today' : s.date_str === addDays(today, -1) ? 'Yest.' : prettyDate(s.date_str)}</span>
                   <span className="num w-16 font-semibold">{mins(s.minutes)}</span>
                   <span className="min-w-0 flex-1 truncate text-muted">{s.goal_name}{s.note ? ` · ${s.note}` : ''}</span>
                   <button className="btn-quiet !min-h-[36px] !px-2" onClick={() => removeSession.mutate(s.id)} aria-label={`Delete ${mins(s.minutes)} of ${s.goal_name}`}>

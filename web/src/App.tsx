@@ -37,6 +37,7 @@ export default function App() {
   }, []);
   const [active, setActive] = useState(0);
   const views = useRef<HTMLDivElement>(null);
+  const fitnessView = useRef<HTMLElement | null>(null);
   const settings = useSettings();
 
   const [log, setLog] = useState<{ open: boolean; photo: File | null; at: Date }>({ open: false, photo: null, at: new Date() });
@@ -63,7 +64,9 @@ export default function App() {
   // One-tap "log again": show today, and offer Undo for a few seconds.
   const [logged, setLogged] = useState<Meal | null>(null);
   const clearLogged = useCallback(() => setLogged(null), []);
-  const onLogged = useCallback((m: Meal) => { setDate(m.date_str); select(FITNESS); setLogged(m); }, [select]);
+  // Opening a day shows the top of Fitness, where that day's meals are.
+  const openDay = useCallback((d: string) => { setDate(d); select(FITNESS); fitnessView.current?.scrollTo({ top: 0 }); }, [select]);
+  const onLogged = useCallback((m: Meal) => { setDate(m.date_str); select(FITNESS); fitnessView.current?.scrollTo({ top: 0 }); setLogged(m); }, [select]);
   const [notice, setNotice] = useState<string | null>(null);
   const clearNotice = useCallback(() => setNotice(null), []);
   const undo = useApiMutation(async (id: number) => {
@@ -74,10 +77,10 @@ export default function App() {
     <>
       <main ref={views} className="views">
         {VIEWS.map((v, i) => (
-          <section key={v.id} className="view" aria-label={v.label} aria-hidden={active !== i} inert={active !== i ? true : undefined}>
+          <section key={v.id} ref={v.id === 'fitness' ? fitnessView : undefined} className="view" aria-label={v.label} aria-hidden={active !== i} inert={active !== i ? true : undefined}>
             {v.id === 'home' && (
               <HomeScreen today={today} onOpenGrowth={() => select(GROWTH)} onOpenSettings={() => select(SETTINGS)}
-                onOpenDay={(d) => { setDate(d); select(FITNESS); }} />
+                onOpenDay={openDay} />
             )}
             {v.id === 'fitness' && (
               <>
@@ -85,7 +88,7 @@ export default function App() {
                   date={date} today={today} setDate={setDate}
                   onOpenMeal={setEditing} onAddWorkout={() => setWorkoutOpen(true)} onWeight={() => setWeightOpen(true)}
                 />
-                <Trends embedded today={today} onOpenDay={(d) => { setDate(d); select(FITNESS); }} onOpenSettings={() => select(SETTINGS)} />
+                <Trends embedded today={today} onOpenDay={openDay} onOpenSettings={() => select(SETTINGS)} />
               </>
             )}
             {v.id === 'growth' && <GrowthScreen today={today} />}

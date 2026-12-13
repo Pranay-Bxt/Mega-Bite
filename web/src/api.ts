@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import type { MealType } from './lib/mealType';
 
 export type ItemSource = 'user_note' | 'ai_visual_estimate' | 'db' | 'ai_fallback' | 'manual';
@@ -29,7 +30,7 @@ export type Settings = {
 };
 export type GrowthGoal = { id: number; name: string; target_hours: number; hours: number; pct: number; hours_left: number; eta: string | null; done: boolean };
 export type GrowthSession = { id: number; goal_id: number; goal_name: string; minutes: number; note: string | null; logged_at: string };
-export type Growth = { goals: GrowthGoal[]; today_minutes: number; daily_target_minutes: number; sessions_today: GrowthSession[] };
+export type Growth = { goals: GrowthGoal[]; today_minutes: number; daily_target_minutes: number; sessions_today: GrowthSession[]; sessions_recent: (GrowthSession & { date_str: string })[] };
 export type DayChecks = {
   date: string; greens: number;
   nutrition: { status: 'green' | 'off' | 'none'; kcal: number; allowance: number };
@@ -129,12 +130,21 @@ export const api = {
 
 /** Polls every 3 s only while a meal on this day is still being analyzed (and the app is visible). */
 export function useDay(date: string) {
-  return useQuery({
+  const qc = useQueryClient();
+  const q = useQuery({
     queryKey: ['day', date],
     queryFn: () => api.day(date),
     refetchInterval: (q) => (q.state.data?.meals.some((m) => m.status === 'analyzing') ? 3000 : false),
     refetchIntervalInBackground: false,
   });
+  // When a meal finishes analysing, Home, the week strip and calendars need its calories too.
+  const analyzing = q.data?.meals.filter((m) => m.status === 'analyzing').length ?? 0;
+  const prev = useRef(analyzing);
+  useEffect(() => {
+    if (analyzing < prev.current) for (const k of ['home', 'week', 'calendar', 'goal']) void qc.invalidateQueries({ queryKey: [k] });
+    prev.current = analyzing;
+  }, [analyzing, qc]);
+  return q;
 }
 
 export function useWeek(end: string) {
