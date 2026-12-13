@@ -31,6 +31,14 @@ export const SettingsInputSchema = z
       walking: z.number().positive(),
     }),
     targetDeficitKcal: z.number().int().min(0).max(1500),
+    sex: z.enum(['male', 'female']).nullable(),
+    age: z.number().int().min(14).max(100).nullable(),
+    heightCm: z.number().min(120).max(230).nullable(),
+    activity: z.enum(['desk', 'feet', 'physical']).nullable(),
+    goalMode: z.enum(['cut', 'maintain', 'gain']),
+    maintenanceKcal: z.number().int().min(1000).max(6000).nullable(),
+    goalSetOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+    goalStartKg: z.number().min(20).max(300).nullable(),
   })
   .strict();
 
@@ -48,6 +56,14 @@ export function getSettings(db: Db): Settings {
     chips: JSON.parse(r.chips_json),
     metDefaults: JSON.parse(r.met_defaults_json),
     targetDeficitKcal: r.target_deficit_kcal,
+    sex: r.sex ?? null,
+    age: r.age ?? null,
+    heightCm: r.height_cm ?? null,
+    activity: r.activity ?? null,
+    goalMode: r.goal_mode,
+    maintenanceKcal: r.maintenance_kcal ?? null,
+    goalSetOn: r.goal_set_on ?? null,
+    goalStartKg: r.goal_start_kg ?? null,
   };
 }
 
@@ -56,11 +72,14 @@ export function updateSettings(db: Db, patch: Partial<SettingsInput>): Settings 
   db.sqlite
     .prepare(
       `UPDATE user_settings SET weight_kg=?, daily_calorie_goal=?, daily_protein_goal=?, eat_back_exercise_pct=?,
-       ollama_model=?, chips_json=?, met_defaults_json=?, target_deficit_kcal=?, updated_at=? WHERE id=1`,
+       ollama_model=?, chips_json=?, met_defaults_json=?, target_deficit_kcal=?,
+       sex=?, age=?, height_cm=?, activity=?, goal_mode=?, maintenance_kcal=?, goal_set_on=?, goal_start_kg=?, updated_at=? WHERE id=1`,
     )
     .run(
       next.weightKg, next.dailyCalorieGoal, next.dailyProteinGoal, next.eatBackPct, next.ollamaModel,
-      JSON.stringify(next.chips), JSON.stringify(next.metDefaults), next.targetDeficitKcal, new Date().toISOString(),
+      JSON.stringify(next.chips), JSON.stringify(next.metDefaults), next.targetDeficitKcal,
+      next.sex, next.age, next.heightCm, next.activity, next.goalMode, next.maintenanceKcal, next.goalSetOn, next.goalStartKg,
+      new Date().toISOString(),
     );
   return next;
 }

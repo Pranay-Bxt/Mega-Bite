@@ -117,4 +117,17 @@ CREATE TABLE demo_marks (
 );
 `,
   },
+  {
+    id: '0005_goal_profile',
+    sql: `
+ALTER TABLE user_settings ADD COLUMN sex TEXT;
+ALTER TABLE user_settings ADD COLUMN age INTEGER;
+ALTER TABLE user_settings ADD COLUMN height_cm REAL;
+ALTER TABLE user_settings ADD COLUMN activity TEXT;
+ALTER TABLE user_settings ADD COLUMN goal_mode TEXT NOT NULL DEFAULT 'cut';
+ALTER TABLE user_settings ADD COLUMN maintenance_kcal INTEGER;
+ALTER TABLE user_settings ADD COLUMN goal_set_on TEXT;
+ALTER TABLE user_settings ADD COLUMN goal_start_kg REAL;
+`,
+  },
 ];
