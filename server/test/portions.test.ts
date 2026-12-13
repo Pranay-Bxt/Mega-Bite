@@ -106,3 +106,14 @@ describe('real-run fixes', () => {
     expect(weighCount(db, bread({ display_label: '2 slices of white bread', unit: 'slice' }), food).grams).toBe(50);
   });
 });
+
+describe('review fixes', () => {
+  it('keeps a weight the user typed even when the model also gives a count', async () => {
+    const { weighCount } = await import('../src/nutrition/ground.js');
+    const db = seeded();
+    const food = { food_ref: 'fdc:900040', name: 'Bread, white', kcal: 266, protein: 7.6, carbs: 50.6, fat: 3.3 };
+    expect(weighCount(db, bread({ display_label: '2 slices of sourdough (70g)', grams: 70 }), food).grams).toBe(70);
+    expect(weighCount(db, bread({ display_label: '2 slices of bread, 2.5 oz', grams: 71 }), food).grams).toBe(71);
+    expect(weighCount(db, bread({ display_label: '2 slices of bread', grams: 80 }), food).grams).toBe(50);
+  });
+});

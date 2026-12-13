@@ -1,7 +1,7 @@
 import { Plus, Repeat, Star, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, useApiMutation, type FoodRef, type Meal, type MealItem } from '../api';
-import { cloneBody } from '../lib/logging';
+import { cloneBody, logErrorMessage } from '../lib/logging';
 import { FoodSearch } from './FoodSearch';
 import { MEAL_TYPES, type MealType } from '../lib/mealType';
 import { Sheet } from './Sheet';
@@ -44,7 +44,7 @@ export function MealEditSheet({ meal, onClose, onLogged }: Props) {
   const again = useApiMutation(() => api.cloneMeal(meal!.id, cloneBody(new Date())));
   const logAgain = () => again.mutate(undefined, {
     onSuccess: ({ meal: copy }) => { onLogged(copy); onClose(); },
-    onError: (e) => setError(e.message),
+    onError: (e) => setError(logErrorMessage(e)),
   });
   const retry = useApiMutation(() => api.retryMeal(meal!.id));
 
@@ -53,6 +53,9 @@ export function MealEditSheet({ meal, onClose, onLogged }: Props) {
   const preview = rows.map((r, i) => (valid ? scaled(r.base, parsed[i]) : r.base));
   const total = preview.reduce((a, i) => a + i.calories, 0);
   const ready = meal?.status === 'ready';
+  // "Log again" copies the saved meal, so it hides while there are unsaved edits that would be lost.
+  const dirty = !!meal && (structural || mealType !== meal.meal_type || fav !== meal.is_favorite
+    || rows.some((r) => r.gramsText.trim() !== String(r.base.grams)));
 
   const pendingItems = (): object => {
     if (structural) return { items: preview };
@@ -94,12 +97,12 @@ export function MealEditSheet({ meal, onClose, onLogged }: Props) {
           >
             <Trash2 size={18} strokeWidth={1.75} /> {confirmDelete ? 'Tap again to delete' : 'Delete'}
           </button>
-          {ready && !confirmDelete && (
+          {ready && !confirmDelete && !dirty && (
             <button className="btn-quiet ml-auto" disabled={again.isPending} onClick={logAgain}>
               <Repeat size={18} strokeWidth={1.75} /> {again.isPending ? 'Logging…' : 'Log again'}
             </button>
           )}
-          <button className={`btn-primary ${ready && !confirmDelete ? '' : 'ml-auto'}`} disabled={(ready && !valid) || save.isPending} onClick={submit}>
+          <button className={`btn-primary ${ready && !confirmDelete && !dirty ? '' : 'ml-auto'}`} disabled={(ready && !valid) || save.isPending} onClick={submit}>
             {save.isPending ? 'Saving…' : 'Save'}
           </button>
         </div>

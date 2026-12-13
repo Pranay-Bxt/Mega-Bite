@@ -41,6 +41,8 @@ export function plausible(item: MealItem, food: FoodRef): boolean {
 /** A counted item ('2' × 'slice') takes its grams from the food's USDA portion instead of the model's guess. */
 export function weighCount(db: Db, item: MealItem, food: FoodRef): MealItem {
   if (!item.count || !item.unit) return item;
+  // A weight the user wrote ('2 slices, 70g') beats any standard portion.
+  if (/\d\s*(g|gram|grams|kg|oz|ml)\b/i.test(item.display_label)) return item;
   // The model sometimes drops the size from the unit ('slice' for "2 thin slices"): take it from the label.
   const sizes = (item.display_label.toLowerCase().match(/\b(thin|thick|small|medium|large|jumbo)\b/g) ?? []).filter((w) => !item.unit!.toLowerCase().includes(w));
   const portion = choosePortion(portionsFor(db, food.food_ref), [...sizes, item.unit].join(' '));

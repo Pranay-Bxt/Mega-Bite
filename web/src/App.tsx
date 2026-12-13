@@ -4,7 +4,7 @@ import { Toast } from './components/Toast';
 import { LogSheet } from './components/LogSheet';
 import { TabBar, VIEWS } from './components/TabBar';
 import { localDateStr } from './lib/dates';
-import { rollToday } from './lib/logging';
+import { logErrorMessage, rollToday } from './lib/logging';
 import { Today } from './screens/Today';
 import { Trends } from './screens/Trends';
 import { SettingsScreen } from './screens/Settings';
@@ -58,6 +58,8 @@ export default function App() {
   const [logged, setLogged] = useState<Meal | null>(null);
   const clearLogged = useCallback(() => setLogged(null), []);
   const onLogged = useCallback((m: Meal) => { setDate(m.date_str); select(0); setLogged(m); }, [select]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const clearNotice = useCallback(() => setNotice(null), []);
   const undo = useApiMutation(async (id: number) => {
     try { await api.deleteMeal(id); } catch (e) { if (!(e instanceof ApiError && e.status === 404)) throw e; }
   });
@@ -93,8 +95,10 @@ export default function App() {
       <MealEditSheet meal={editing} onClose={() => setEditing(null)} onLogged={onLogged} />
       <Toast
         text={logged ? `Logged ${logged.food_summary} · ${logged.calories} kcal` : null}
-        actionLabel="Undo" onAction={() => logged && undo.mutate(logged.id)} onDone={clearLogged}
+        actionLabel="Undo" onDone={clearLogged}
+        onAction={() => logged && undo.mutate(logged.id, { onError: (e) => setNotice(`Couldn't undo, so the meal is still logged. ${logErrorMessage(e)}`) })}
       />
+      <Toast text={notice} onDone={clearNotice} ms={8000} />
       <WorkoutSheet open={workoutOpen} onClose={() => setWorkoutOpen(false)} date={date} />
       <WeightSheet open={weightOpen} onClose={() => setWeightOpen(false)} date={date} />
     </>
