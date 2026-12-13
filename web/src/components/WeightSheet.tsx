@@ -30,7 +30,7 @@ export function WeightSheet({ open, onClose, date }: Props) {
           className="display num w-[9rem] bg-transparent text-center text-[3rem] outline-none" inputMode="decimal" autoFocus
           value={text} onChange={(e) => setText(e.target.value)} aria-invalid={!valid}
         />
-        <span className="text-[17px] font-bold text-muted">kg</span>
+        <span className="text-[17px] font-semibold text-muted">kg</span>
       </label>
       <p className="text-center text-[13px] text-faint">Weigh in the morning, after the bathroom, before eating.</p>
       {error && <p className="mt-2 text-center text-[13px] font-medium text-danger" role="alert">{error}</p>}

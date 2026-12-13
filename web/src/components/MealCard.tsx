@@ -24,7 +24,7 @@ export function MealCard({ meal, onOpen, onRetry }: Props) {
         <Thumb meal={meal} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="truncate font-bold">{meal.status === 'analyzing' && meal.user_note ? meal.user_note : meal.food_summary}</span>
+            <span className="truncate font-semibold">{meal.status === 'analyzing' && meal.user_note ? meal.user_note : meal.food_summary}</span>
             {needsCheck(meal) && <span className="h-2 w-2 shrink-0 rounded-full bg-signal" title="Worth a quick check" aria-label="Worth a quick check" />}
           </div>
           <div className="flex items-center gap-2 text-[13px] text-muted">
@@ -32,7 +32,7 @@ export function MealCard({ meal, onOpen, onRetry }: Props) {
             <span aria-hidden>·</span>
             <span className="num">{time(meal.logged_at)}</span>
             {meal.rule_of_10 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-track px-2 py-0.5 text-[11px] font-bold text-ink">
+              <span className="inline-flex items-center gap-1 rounded-full bg-track px-2 py-0.5 text-[11px] font-semibold text-ink">
                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--accent)', boxShadow: '0 0 6px var(--accent-glow)' }} />
                 High protein
               </span>
@@ -53,7 +53,7 @@ export function MealCard({ meal, onOpen, onRetry }: Props) {
         )}
         {meal.status === 'ready' && (
           <>
-            <div className="num font-bold">{meal.calories}</div>
+            <div className="num font-semibold">{meal.calories}</div>
             <div className="num text-[12px] text-muted">{Math.round(meal.protein_g)} g P</div>
           </>
         )}

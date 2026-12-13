@@ -38,8 +38,8 @@ export function GrowthScreen({ today }: { today: string }) {
       {g && (
         <section className="glass card space-y-2 p-5" aria-label="Today">
           <div className="flex items-baseline justify-between">
-            <h2 className="text-[17px] font-bold">Today</h2>
-            <span className="num text-[15px]"><span className="font-bold">{mins(g.today_minutes)}</span> <span className="text-muted">of {mins(g.daily_target_minutes)}</span></span>
+            <h2 className="text-[17px] font-semibold">Today</h2>
+            <span className="num text-[15px]"><span className="font-semibold">{mins(g.today_minutes)}</span> <span className="text-muted">of {mins(g.daily_target_minutes)}</span></span>
           </div>
           <Bar pct={Math.min(100, (g.today_minutes / g.daily_target_minutes) * 100)} green={g.today_minutes >= g.daily_target_minutes} label="Learning today" />
           {g.sessions_recent.length > 0 && (
@@ -61,7 +61,7 @@ export function GrowthScreen({ today }: { today: string }) {
 
       <section className="space-y-3" aria-label="Goals">
         <div className="flex items-center justify-between">
-          <h2 className="text-[17px] font-bold">Goals</h2>
+          <h2 className="text-[17px] font-semibold">Goals</h2>
           <button className="btn-quiet" onClick={() => setAdding(true)}>New goal</button>
         </div>
         {adding && <NewGoal onDone={() => setAdding(false)} />}
@@ -73,7 +73,7 @@ export function GrowthScreen({ today }: { today: string }) {
 
       {done.length > 0 && (
         <section className="space-y-3" aria-label="Done">
-          <h2 className="text-[17px] font-bold">Done</h2>
+          <h2 className="text-[17px] font-semibold">Done</h2>
           {done.map((goal) => <GoalCard key={goal.id} goal={goal} today={today} onLog={() => setLogOpen(goal.id)} />)}
         </section>
       )}
@@ -105,8 +105,8 @@ function GoalCard({ goal, today, onLog }: { goal: GrowthGoal; today: string; onL
   return (
     <article className="row space-y-2 p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="min-w-0 truncate text-[16px] font-bold">{goal.name}</h3>
-        <span className="num shrink-0 text-[15px] font-bold">{goal.pct}%</span>
+        <h3 className="min-w-0 truncate text-[16px] font-semibold">{goal.name}</h3>
+        <span className="num shrink-0 text-[15px] font-semibold">{goal.pct}%</span>
       </div>
       <Bar pct={goal.pct} green={goal.done} label={`${goal.name} progress`} />
       <p className="num text-[13px] text-muted">

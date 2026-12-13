@@ -44,8 +44,8 @@ export function WeightChart({ series, height = H0 }: { series: WeightPoint[]; he
         <text x={W - R} y={H - 6} fontSize="10" fill="var(--faint)" textAnchor="end">{short(series[series.length - 1].date_str)}</text>
         {h && <line x1={x(h.date_str)} x2={x(h.date_str)} y1={T} y2={H - B} stroke="var(--faint)" strokeDasharray="3 3" />}
         {series.map((p) => <circle key={p.date_str} cx={x(p.date_str)} cy={y(p.weight_kg)} r={4} fill="var(--faint)" stroke="var(--paper)" strokeWidth={2} />)}
-        <path d={trend} fill="none" stroke="var(--chart-hit)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-        {h && <circle cx={x(h.date_str)} cy={y(h.ema_kg)} r={5} fill="var(--chart-hit)" stroke="var(--paper)" strokeWidth={2} />}
+        <path d={trend} fill="none" stroke="var(--accent)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        {h && <circle cx={x(h.date_str)} cy={y(h.ema_kg)} r={5} fill="var(--accent)" stroke="var(--paper)" strokeWidth={2} />}
       </svg>
       {h && (
         <div
@@ -57,7 +57,7 @@ export function WeightChart({ series, height = H0 }: { series: WeightPoint[]; he
       )}
       <div className="mt-2 flex items-center gap-4 text-[12px] text-muted">
         <span className="flex items-center gap-1.5"><span className="inline-block size-2 rounded-full bg-faint" aria-hidden />Weigh-in</span>
-        <span className="flex items-center gap-1.5"><span className="inline-block h-[2px] w-4 rounded-full" style={{ background: 'var(--chart-hit)' }} aria-hidden />7-day trend</span>
+        <span className="flex items-center gap-1.5"><span className="inline-block h-[2px] w-4 rounded-full" style={{ background: 'var(--accent)' }} aria-hidden />7-day trend</span>
       </div>
     </div>
   );

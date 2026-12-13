@@ -1,55 +1,59 @@
 @import "tailwindcss";
-@import "@fontsource/plus-jakarta-sans/400.css";
-@import "@fontsource/plus-jakarta-sans/500.css";
-@import "@fontsource/plus-jakarta-sans/700.css";
 
-/* ── Design tokens: Clean mint. Edit these two blocks to re-theme everything. ── */
+/* ── Design tokens: grainy night, blue accent. Edit these two blocks to re-theme everything. ── */
 :root,
-[data-theme="light"] {
-  --paper: #f7faf9;
-  --ink: #0e1a17;
-  --muted: #5a6b66;
-  --faint: #93a39e;
-  --line: rgb(14 26 23 / 0.08);
-  --track: rgb(14 26 23 / 0.07);
-  --glass: rgb(255 255 255 / 0.75);
-  --glass-border: rgb(14 26 23 / 0.08);
-  --row: #ffffff;
-  --accent: hsl(168 70% 32%);
-  --accent-glow: hsl(168 75% 50%);
-  --signal: hsl(32 92% 50%);
-  /* Chart status colours, checked for colour-blind separation and 3:1 contrast on --paper. */
-  --chart-hit: #188b74;
-  --chart-miss: #bd5a0f;
-  --danger: hsl(4 70% 48%);
-  --shadow-rgb: 14 26 23;
-  --shadow-strength: 0.045;
-  color-scheme: light;
-}
-
 [data-theme="dark"] {
-  --paper: #06110e;
-  --ink: #e6f1ee;
-  --muted: #9bb0aa;
-  --faint: #62776f;
-  --line: rgb(255 255 255 / 0.08);
-  --track: rgb(255 255 255 / 0.08);
-  --glass: rgb(12 24 21 / 0.72);
-  --glass-border: rgb(255 255 255 / 0.08);
-  --row: #0c1b17;
-  --accent: hsl(168 65% 48%);
-  --accent-glow: hsl(168 70% 55%);
+  --paper: #0e0e11;
+  --ink: #ededf0;
+  --muted: #a1a1aa;
+  --faint: #71717a;
+  --line: rgb(255 255 255 / 0.07);
+  --track: rgb(255 255 255 / 0.06);
+  --glass: rgb(25 25 29 / 0.86);
+  --glass-border: rgb(255 255 255 / 0.07);
+  --row: #19191d;
+  --well: #121215;
+  --accent: #4c8dff;
+  --accent-glow: #4c8dff;
+  --accent-2: #38bdf8;
   --signal: hsl(36 95% 58%);
   --chart-hit: #27a58c;
   --chart-miss: #ca7016;
   --danger: hsl(4 80% 62%);
   --shadow-rgb: 0 0 0;
-  --shadow-strength: 0.22;
+  --shadow-strength: 0.3;
+  --noise-opacity: 0.09;
+  --noise-blend: normal;
   color-scheme: dark;
 }
 
+[data-theme="light"] {
+  --paper: #ececee;
+  --ink: #18181b;
+  --muted: #5d5d66;
+  --faint: #8e8e98;
+  --line: rgb(24 24 27 / 0.08);
+  --track: rgb(24 24 27 / 0.06);
+  --glass: rgb(250 250 251 / 0.86);
+  --glass-border: rgb(24 24 27 / 0.08);
+  --row: #f7f7f8;
+  --well: #e4e4e7;
+  --accent: #1f63e0;
+  --accent-glow: #4c8dff;
+  --accent-2: #0ea5e9;
+  --signal: hsl(32 92% 46%);
+  --chart-hit: #188b74;
+  --chart-miss: #bd5a0f;
+  --danger: hsl(4 70% 48%);
+  --shadow-rgb: 24 24 27;
+  --shadow-strength: 0.04;
+  --noise-opacity: 0.16;
+  --noise-blend: multiply;
+  color-scheme: light;
+}
+
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
   --color-paper: var(--paper);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
@@ -60,6 +64,7 @@
   --color-signal: var(--signal);
   --color-danger: var(--danger);
   --color-row: var(--row);
+  --color-well: var(--well);
 }
 
 /* ── Base ── */
@@ -79,23 +84,35 @@ body {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
-/* one very soft mint glow in a corner, almost no movement */
+/* two soft blue lights in opposite corners, like light leaking onto dark paper */
 body::before {
   content: "";
   position: fixed;
-  inset: -20vmax auto auto -20vmax;
-  width: 70vmax;
-  height: 70vmax;
+  inset: 0;
   pointer-events: none;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--accent-glow) 16%, transparent), transparent);
+  background:
+    radial-gradient(42vmax 34vmax at 0% 0%, color-mix(in oklab, var(--accent-glow) 20%, transparent), transparent 70%),
+    radial-gradient(38vmax 30vmax at 100% 100%, color-mix(in oklab, var(--accent-2) 14%, transparent), transparent 70%);
   z-index: 0;
+}
+/* paper grain over the whole app (sheets sit above it) */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.6 -0.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+  opacity: var(--noise-opacity);
+  mix-blend-mode: var(--noise-blend);
+  z-index: 45;
 }
 .num {
   font-variant-numeric: tabular-nums;
 }
 .display {
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-weight: 600;
+  letter-spacing: -0.03em;
   line-height: 1.08;
   font-variant-numeric: tabular-nums;
 }
@@ -119,15 +136,35 @@ button {
     0 2px 2px rgb(var(--shadow-rgb) / var(--shadow-strength)),
     0 4px 4px rgb(var(--shadow-rgb) / var(--shadow-strength)),
     0 8px 8px rgb(var(--shadow-rgb) / var(--shadow-strength)),
-    0 16px 16px rgb(var(--shadow-rgb) / var(--shadow-strength));
+    0 16px 16px rgb(var(--shadow-rgb) / var(--shadow-strength)),
+    inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+/* Selected tab, segment or tile: a blue gradient ring, lit from the top-left */
+.ring-on {
+  position: relative;
+  background: var(--row);
+  color: var(--ink);
+  box-shadow: 0 4px 18px -6px color-mix(in oklab, var(--accent-glow) 55%, transparent);
+}
+.ring-on::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, var(--accent-2), var(--accent) 45%, color-mix(in oklab, var(--accent) 25%, transparent) 80%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 .card {
-  border-radius: 32px;
+  border-radius: 26px;
 }
 .row {
   background: var(--row);
   border: 1px solid var(--line);
-  border-radius: 22px;
+  border-radius: 20px;
   box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / var(--shadow-strength));
 }
 
@@ -146,7 +183,7 @@ button {
   border: 0;
   background: var(--ink);
   color: var(--paper);
-  font-weight: 700;
+  font-weight: 600;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.22),
     inset 0 2px 6px rgb(255 255 255 / 0.08),
@@ -242,7 +279,8 @@ button {
   gap: 4px;
   padding: 4px;
   border-radius: 999px;
-  background: var(--track);
+  background: var(--well);
+  border: 1px solid var(--line);
 }
 .segmented > button {
   flex: 1;
@@ -258,11 +296,22 @@ button {
     color 0.2s;
 }
 .segmented > button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--paper);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    0 2px 6px rgb(var(--shadow-rgb) / 0.2);
+  position: relative;
+  background: var(--row);
+  color: var(--ink);
+  box-shadow: 0 4px 14px -6px color-mix(in oklab, var(--accent-glow) 60%, transparent);
+}
+.segmented > button[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, var(--accent-2), var(--accent) 45%, color-mix(in oklab, var(--accent) 25%, transparent) 80%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 /* ── Inputs ── */
@@ -272,9 +321,14 @@ button {
   padding: 0.7rem 1rem;
   border-radius: 18px;
   border: 1px solid var(--line);
-  background: var(--row);
+  background: var(--well);
   color: var(--ink);
   font: inherit;
+}
+.field:focus {
+  border-color: color-mix(in oklab, var(--accent) 60%, transparent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent);
 }
 .field::placeholder {
   color: var(--faint);
@@ -316,7 +370,7 @@ button {
   transition: stroke-dashoffset 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Signature moment: the camera button breathes a soft mint halo */
+/* Signature moment: the camera button breathes a soft blue halo */
 .camera-btn {
   width: 64px;
   height: 64px;
@@ -327,7 +381,7 @@ button {
   content: "";
   position: absolute;
   inset: -40%;
-  background: conic-gradient(from 0deg, transparent, var(--accent-glow), transparent 40%);
+  background: conic-gradient(from 0deg, transparent, var(--accent-glow), var(--accent-2), transparent 45%);
   animation: spin 6s linear infinite;
   opacity: 0.35;
   z-index: -1;

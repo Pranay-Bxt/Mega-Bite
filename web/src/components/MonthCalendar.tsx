@@ -59,7 +59,7 @@ export function MonthCalendar({ year, month, today, onMonth, onOpenDay }: Props)
         <p className="mt-3 border-t border-line pt-3 text-[13px] text-muted">
           {cal.data.total_deficit === null
             ? 'Set your maintenance in Settings → Your goal to see your deficit here.'
-            : <>Deficit this month <span className="num font-bold text-ink">{cal.data.total_deficit.toLocaleString()} kcal</span> ≈ <span className="num font-bold text-ink">{cal.data.fat_kg!.toFixed(2)} kg</span> of fat, over {cal.data.logged_days} finished days (today isn’t counted yet).</>}
+            : <>Deficit this month <span className="num font-semibold text-ink">{cal.data.total_deficit.toLocaleString()} kcal</span> ≈ <span className="num font-semibold text-ink">{cal.data.fat_kg!.toFixed(2)} kg</span> of fat, over {cal.data.logged_days} finished days (today isn’t counted yet).</>}
         </p>
       )}
     </div>

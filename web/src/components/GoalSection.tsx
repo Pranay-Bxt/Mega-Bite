@@ -50,7 +50,7 @@ export function GoalSection() {
     <div className="space-y-4">
       {cur.set_on && (
         <p className="text-[13px] text-muted">
-          Now <span className="num font-bold text-ink">{fmt(cur.goal)} kcal</span> a day, set {shortDate(cur.set_on)}
+          Now <span className="num font-semibold text-ink">{fmt(cur.goal)} kcal</span> a day, set {shortDate(cur.set_on)}
           {cur.change_kg !== null && <> · <span className="num">{cur.change_kg > 0 ? '+' : ''}{cur.change_kg.toFixed(1)} kg</span> since</>}
         </p>
       )}
@@ -81,7 +81,7 @@ export function GoalSection() {
 
       <div className="row space-y-2 p-4">
         {g.weight_source === 'trend'
-          ? <p className="text-[13px] text-muted">Using your trend weight <span className="num font-bold text-ink">{g.weight_kg.toFixed(1)} kg</span></p>
+          ? <p className="text-[13px] text-muted">Using your trend weight <span className="num font-semibold text-ink">{g.weight_kg.toFixed(1)} kg</span></p>
           : <p className="text-[13px]" role="status"><span className="font-semibold" style={{ color: 'var(--chart-miss)' }}>No weigh-in yet: </span>using {g.weight_kg.toFixed(1)} kg for now. Log your morning weight on the home page for a real figure.</p>}
         {formula ? (
           measured ? (
@@ -90,7 +90,7 @@ export function GoalSection() {
               <button className="!normal-case" aria-pressed={basis === 'measured'} onClick={() => setBasis('measured')}>Measured <span className="num">{fmt(measured.kcal)}</span></button>
             </div>
           ) : (
-            <p>Maintenance <span className="num text-[17px] font-bold">≈ {fmt(formula.maintenance)} kcal</span></p>
+            <p>Maintenance <span className="num text-[17px] font-semibold">≈ {fmt(formula.maintenance)} kcal</span></p>
           )
         ) : (
           <p className="text-muted">Fill in sex, age, height and daily life to work out your maintenance.</p>
@@ -108,7 +108,7 @@ export function GoalSection() {
           <span className="font-medium">{mode === 'cut' ? 'Deficit' : 'Surplus'}</span>
           <span className="flex items-center gap-2">
             <button className="btn-quiet !px-2.5" aria-label="50 less" onClick={() => { setAmount(Math.max(0, amount - 50)); setStatus(null); }}><Minus size={18} strokeWidth={1.75} /></button>
-            <span className="num w-[5.5rem] text-center text-[17px] font-bold" aria-live="polite">{amount} kcal</span>
+            <span className="num w-[5.5rem] text-center text-[17px] font-semibold" aria-live="polite">{amount} kcal</span>
             <button className="btn-quiet !px-2.5" aria-label="50 more" onClick={() => { setAmount(Math.min(1500, amount + 50)); setStatus(null); }}><Plus size={18} strokeWidth={1.75} /></button>
           </span>
         </div>

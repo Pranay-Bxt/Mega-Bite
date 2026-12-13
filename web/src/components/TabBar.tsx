@@ -23,7 +23,7 @@ export function TabBar({ active, onSelect, onPhoto, onText }: Props) {
               key={v.id}
               onClick={() => onSelect(i)}
               aria-current={on ? 'page' : undefined}
-              className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-[13px] font-bold transition-colors duration-200 ${on ? 'bg-ink text-paper' : 'text-muted'}`}
+              className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors duration-200 ${on ? 'ring-on' : 'text-muted'}`}
             >
               <Icon size={18} strokeWidth={1.75} />
               <span className={on ? '' : 'sr-only sm:not-sr-only'}>{v.label}</span>

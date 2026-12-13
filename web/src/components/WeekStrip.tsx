@@ -33,7 +33,7 @@ export function WeekStrip({ date, today, setDate, onMonth }: Props) {
               className={`flex flex-col items-center gap-0.5 rounded-[14px] py-1.5 transition-colors disabled:opacity-35 ${d.date === date ? 'bg-track' : 'hover:bg-track'}`}
             >
               <span className="text-[11px] font-medium text-faint">{new Date(`${d.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
-              <span className={`num text-[15px] leading-tight ${d.date === today ? 'font-bold' : ''}`}>{Number(d.date.slice(8))}</span>
+              <span className={`num text-[15px] leading-tight ${d.date === today ? 'font-semibold' : ''}`}>{Number(d.date.slice(8))}</span>
               <span className="num text-[11px] text-muted">{d.status === 'none' ? '–' : kcalShort(d.calories)}</span>
               <span className={`h-[4px] w-5 rounded-full ${open && d.status !== 'none' ? 'border border-line' : ''}`} style={{ background: colour }} aria-hidden />
             </button>

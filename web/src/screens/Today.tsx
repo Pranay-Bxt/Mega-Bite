@@ -75,7 +75,7 @@ export function Today({ date, today, setDate, onOpenMeal, onAddWorkout, onWeight
               <MacroBars totals={d.totals} proteinGoal={d.settings.dailyProteinGoal} />
               {d.weight && (
                 <p className="mt-4 text-[13px] text-muted">
-                  Trend weight <span className="num font-bold text-ink">{d.weight.ema_kg.toFixed(1)} kg</span>
+                  Trend weight <span className="num font-semibold text-ink">{d.weight.ema_kg.toFixed(1)} kg</span>
                 </p>
               )}
             </>
@@ -86,7 +86,7 @@ export function Today({ date, today, setDate, onOpenMeal, onAddWorkout, onWeight
 
           <section className="glass card mb-5 p-5" aria-label="Weight trend">
             <div className="mb-2 flex items-baseline justify-between">
-              <h2 className="text-[17px] font-bold">Weight</h2>
+              <h2 className="text-[17px] font-semibold">Weight</h2>
               <span className="text-[13px] text-muted">Last 30 days</span>
             </div>
             {weights.data && weights.data.length > 0
@@ -97,7 +97,7 @@ export function Today({ date, today, setDate, onOpenMeal, onAddWorkout, onWeight
 
         <div>
           <section className="mb-5" aria-label="Meals">
-            <h2 className="mb-2 text-[17px] font-bold">Meals</h2>
+            <h2 className="mb-2 text-[17px] font-semibold">Meals</h2>
             {d && d.meals.length === 0 && date !== today && (
               <p className="row p-5 text-center text-muted">Nothing logged this day.</p>
             )}
@@ -127,7 +127,7 @@ export function Today({ date, today, setDate, onOpenMeal, onAddWorkout, onWeight
 
           <section aria-label="Workouts">
             <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-[17px] font-bold">Exercise</h2>
+              <h2 className="text-[17px] font-semibold">Exercise</h2>
               <button className="btn-quiet" onClick={onAddWorkout}>Add</button>
             </div>
             {d && d.workouts.length === 0 && (
@@ -140,12 +140,12 @@ export function Today({ date, today, setDate, onOpenMeal, onAddWorkout, onWeight
                     <Dumbbell size={20} strokeWidth={1.75} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold">{ACTIVITY_LABEL[w.activity_type]}</div>
+                    <div className="font-semibold">{ACTIVITY_LABEL[w.activity_type]}</div>
                     <div className="num text-[13px] text-muted">
                       {w.duration_mins} min{w.is_manual_override ? ' · from watch' : ''}
                     </div>
                   </div>
-                  <div className="num font-bold">{w.calories_burned}</div>
+                  <div className="num font-semibold">{w.calories_burned}</div>
                   <button className="btn-quiet !px-2.5" onClick={() => removeWorkout.mutate(w.id)} aria-label={`Delete ${ACTIVITY_LABEL[w.activity_type]}`}>
                     <Trash2 size={18} strokeWidth={1.75} />
                   </button>
@@ -162,7 +162,7 @@ export function Today({ date, today, setDate, onOpenMeal, onAddWorkout, onWeight
 function Figure({ label, value, prefix = '' }: { label: string; value: number; prefix?: string }) {
   return (
     <div>
-      <div className="num text-[17px] font-bold">{prefix}{value.toLocaleString()}</div>
+      <div className="num text-[17px] font-semibold">{prefix}{value.toLocaleString()}</div>
       <div className="text-faint">{label}</div>
     </div>
   );

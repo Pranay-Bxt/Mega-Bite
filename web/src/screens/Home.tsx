@@ -55,8 +55,8 @@ export function HomeScreen({ today, onOpenGrowth, onOpenSettings, onOpenDay }: P
       {t && (
         <section className="glass card px-5 py-4" aria-label="Today's checks">
           <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="text-[17px] font-bold">Today</h2>
-            <span className="num text-[15px] font-bold">{t.greens} of 3</span>
+            <h2 className="text-[17px] font-semibold">Today</h2>
+            <span className="num text-[15px] font-semibold">{t.greens} of 3</span>
           </div>
           <ul className="space-y-2.5">
             <Check icon={<Utensils size={18} strokeWidth={1.75} />} label="Nutrition" done={t.nutrition.status === 'green'}
@@ -87,7 +87,7 @@ export function HomeScreen({ today, onOpenGrowth, onOpenSettings, onOpenDay }: P
 
       <section className="glass card px-5 py-4" aria-label="Growth">
         <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="text-[17px] font-bold">Growth</h2>
+          <h2 className="text-[17px] font-semibold">Growth</h2>
           <button className="btn-quiet !min-h-[36px] !px-0" onClick={onOpenGrowth}>{goals.length ? 'See all' : 'Add a goal'}</button>
         </div>
         {goals.length === 0 && <p className="text-muted">Add a skill or project with the hours it needs.</p>}
@@ -96,7 +96,7 @@ export function HomeScreen({ today, onOpenGrowth, onOpenSettings, onOpenDay }: P
             <li key={g.id}>
               <div className="mb-1 flex items-baseline justify-between gap-3 text-[14px]">
                 <span className="min-w-0 truncate font-semibold">{g.name}</span>
-                <span className="num shrink-0 text-muted"><span className="font-bold text-ink">{g.pct}%</span> · {g.hours_left} h to go</span>
+                <span className="num shrink-0 text-muted"><span className="font-semibold text-ink">{g.pct}%</span> · {g.hours_left} h to go</span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-track" role="progressbar" aria-label={`${g.name} progress`} aria-valuenow={g.pct} aria-valuemin={0} aria-valuemax={100}>
                 <div className="bar-fill h-full rounded-full" style={{ width: `${g.pct}%`, background: 'var(--accent)' }} />
@@ -109,9 +109,9 @@ export function HomeScreen({ today, onOpenGrowth, onOpenSettings, onOpenDay }: P
       {settings && !settings.hideWeightHome && (
         <section className="glass card px-5 py-4" aria-label="Weight">
           <div className="mb-2 flex items-baseline justify-between">
-            <h2 className="text-[17px] font-bold">Weight</h2>
+            <h2 className="text-[17px] font-semibold">Weight</h2>
             {w.length > 1 && (
-              <span className="num text-[14px] text-muted">{w[0].ema_kg.toFixed(1)} → <span className="font-bold text-ink">{w[w.length - 1].ema_kg.toFixed(1)} kg</span></span>
+              <span className="num text-[14px] text-muted">{w[0].ema_kg.toFixed(1)} → <span className="font-semibold text-ink">{w[w.length - 1].ema_kg.toFixed(1)} kg</span></span>
             )}
           </div>
           {w.length ? <WeightChart series={w} height={110} /> : <p className="text-muted">Log your morning weight in Fitness to see your trend.</p>}
@@ -147,7 +147,7 @@ function ChallengeGrid({ c, today }: { c: Challenge; today: string }) {
   return (
     <section className="glass card px-5 py-4" aria-label="Challenge days">
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-[17px] font-bold">{c.full_days} full day{c.full_days === 1 ? '' : 's'}</h2>
+        <h2 className="text-[17px] font-semibold">{c.full_days} full day{c.full_days === 1 ? '' : 's'}</h2>
         <span className="text-[13px] text-muted">all 3 checks green</span>
       </div>
       <div className="grid grid-cols-15 gap-1">

@@ -137,14 +137,14 @@ export function MealEditSheet({ meal, onClose, onLogged }: Props) {
           {ready && (
             <>
               <div className="flex items-baseline justify-between">
-                <h3 className="text-[17px] font-bold">Ingredients</h3>
-                <span className="num text-muted"><span className="font-bold text-ink">{total}</span> kcal</span>
+                <h3 className="text-[17px] font-semibold">Ingredients</h3>
+                <span className="num text-muted"><span className="font-semibold text-ink">{total}</span> kcal</span>
               </div>
               <ul className="space-y-2">
                 {rows.map((r, i) => (
                   <li key={i} className="row flex items-center gap-3 p-3">
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 truncate font-bold">
+                      <div className="flex items-center gap-1.5 truncate font-semibold">
                         {r.base.display_label || r.base.name}
                         {r.base.source === 'ai_fallback' && <span className="h-2 w-2 rounded-full bg-signal" aria-label="Rough estimate" />}
                       </div>

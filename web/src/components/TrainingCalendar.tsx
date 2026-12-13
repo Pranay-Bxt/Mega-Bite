@@ -33,7 +33,7 @@ export function TrainingCalendar({ today, onOpenDay }: { today: string; onOpenDa
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-[17px] font-bold">Training</h2>
+        <h2 className="text-[17px] font-semibold">Training</h2>
         {!month ? (
           <button className="btn-quiet !min-h-[36px] !px-0 text-[14px]" onClick={() => setMonth(true)}>Show month</button>
         ) : (
@@ -46,7 +46,7 @@ export function TrainingCalendar({ today, onOpenDay }: { today: string; onOpenDa
         )}
       </div>
       <p className="num mb-3 text-[13px] text-muted">
-        <span className="font-bold text-ink">{count('gym')}</span> gym · <span className="font-bold text-ink">{count('football')}</span> football
+        <span className="font-semibold text-ink">{count('gym')}</span> gym · <span className="font-semibold text-ink">{count('football')}</span> football
         {days.some((d) => d.workout_types.some((t) => t !== 'gym' && t !== 'football')) && <> · others</>}
       </p>
       <div className="grid grid-cols-7 gap-1 text-center">
@@ -63,7 +63,7 @@ export function TrainingCalendar({ today, onOpenDay }: { today: string; onOpenDa
               style={trained ? { background: 'color-mix(in oklab, var(--chart-hit) 22%, transparent)' } : undefined}
               aria-label={`${new Date(`${d.date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}: ${trained ? d.workout_types.map((t) => NAME[t]).join(' and ') : 'rest day'}`}
             >
-              <span className={`num text-[12px] leading-none ${trained ? 'font-bold' : 'text-muted'}`}>{Number(d.date.slice(8))}</span>
+              <span className={`num text-[12px] leading-none ${trained ? 'font-semibold' : 'text-muted'}`}>{Number(d.date.slice(8))}</span>
               {trained && <span className="flex items-center gap-0.5" style={{ color: 'var(--chart-hit)' }} aria-hidden>{d.workout_types.slice(0, 2).map((t) => <Icon key={t} t={t} />)}</span>}
             </button>
           );

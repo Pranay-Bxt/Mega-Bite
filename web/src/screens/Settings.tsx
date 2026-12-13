@@ -92,7 +92,7 @@ export function SettingsScreen() {
           {form.chips.map((c, i) => (
             <li key={`${c.label}-${i}`} className="row flex items-center gap-2 p-2 pl-4">
               <div className="min-w-0 flex-1">
-                <div className="truncate font-bold">{c.label}</div>
+                <div className="truncate font-semibold">{c.label}</div>
                 <div className="truncate text-[12px] text-muted">adds “{c.text}”</div>
               </div>
               <button className="btn-quiet !px-2" onClick={() => moveChip(i, -1)} aria-label={`Move ${c.label} up`}><ArrowUp size={18} strokeWidth={1.75} /></button>
@@ -157,7 +157,7 @@ function changedFields(form: Settings, saved: Settings): Partial<Settings> {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="glass card space-y-4 p-5">
-      <h2 className="text-[17px] font-bold">{title}</h2>
+      <h2 className="text-[17px] font-semibold">{title}</h2>
       {children}
     </section>
   );

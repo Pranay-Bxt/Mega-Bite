@@ -9,7 +9,7 @@ function apply(pref: ThemePref) {
   document.querySelector('meta[name="theme-color"]:not([media])')?.remove();
   const m = document.createElement('meta');
   m.name = 'theme-color';
-  m.content = dark ? '#06110E' : '#F7FAF9';
+  m.content = dark ? '#0E0E11' : '#ECECEE';
   document.head.appendChild(m);
 }
 

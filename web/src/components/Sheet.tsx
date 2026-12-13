@@ -46,7 +46,7 @@ export function Sheet({ open, onClose, title, children, footer }: Props) {
             style={{ background: 'var(--paper)' }}
           >
             <div className="flex items-center justify-between px-5 pt-4 pb-2">
-              <h2 className="text-[17px] font-bold">{title}</h2>
+              <h2 className="text-[17px] font-semibold">{title}</h2>
               <button className="btn-quiet !px-2.5" onClick={onClose} aria-label="Close">
                 <X size={20} strokeWidth={1.75} />
               </button>
