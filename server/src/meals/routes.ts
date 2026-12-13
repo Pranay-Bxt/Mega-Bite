@@ -9,7 +9,7 @@ import { pendingJobs, resetJobForRetry } from '../jobs/repo.js';
 import { deleteImage, saveImage } from '../storage/images.js';
 import { DateStr, IsoWithOffset, MealItemSchema, MealType, PositiveGrams, Uuid } from '../validation.js';
 import {
-  createPendingMeal, deleteMeal, getMeal, getMealByClientId, setMealAnalyzing, setMealItems, updateMealMeta,
+  cloneMeal, createPendingMeal, deleteMeal, getMeal, getMealByClientId, setMealAnalyzing, setMealItems, updateMealMeta,
 } from './repo.js';
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -22,6 +22,8 @@ const CreateFields = z.object({
   date_str: DateStr,
   user_note: z.string().max(1000).optional(),
 });
+
+const CloneBody = z.object({ client_id: Uuid, date_str: DateStr, logged_at: IsoWithOffset, meal_type: MealType }).strict();
 
 const PatchBody = z
   .object({
@@ -120,6 +122,15 @@ export function registerMealRoutes(app: Hono, deps: AppDeps) {
       resetJobForRetry(db, meal.id);
     })();
     return c.json({ meal: getMeal(db, meal.id) }, 202);
+  });
+
+  app.post('/api/meals/:id/clone', async (c) => {
+    const parsed = CloneBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: 'invalid fields', issues: parsed.error.issues }, 400);
+    const r = cloneMeal(db, config.uploadsDir, Number(c.req.param('id')), parsed.data);
+    if (r === 'not_found') return c.json({ error: 'not found' }, 404);
+    if (r === 'not_ready') return c.json({ error: 'only analyzed meals can be logged again' }, 409);
+    return c.json({ meal: r.meal }, r.created ? 201 : 200);
   });
 
   app.get('/api/jobs', (c) => c.json({ jobs: pendingJobs(db) }));

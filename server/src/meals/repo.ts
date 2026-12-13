@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import { resolveUpload, saveImage } from '../storage/images.js';
 import type { Db } from '../db/open.js';
 import { enqueueJob } from '../jobs/repo.js';
 import { isRuleOf10, sumItems, type MealItem } from '../domain/nutrition.js';
@@ -100,5 +102,41 @@ export function createPendingMeal(db: Db, m: NewPendingMeal): { meal: Meal; crea
   } catch (e: any) {
     if (e?.code !== 'SQLITE_CONSTRAINT_UNIQUE') throw e;
     return { meal: getMealByClientId(db, m.client_id)!, created: false };
+  }
+}
+
+export type CloneTarget = { client_id: string; date_str: string; logged_at: string; meal_type: string };
+
+/**
+ * Spec §5.16: copies a ready meal into a new ready meal (no model call). The copy gets its own photo
+ * file so deleting either meal never breaks the other. Idempotent on client_id.
+ */
+export function cloneMeal(
+  db: Db, uploadsDir: string, sourceId: number, t: CloneTarget,
+): { meal: Meal; created: boolean } | 'not_found' | 'not_ready' {
+  const existing = getMealByClientId(db, t.client_id);
+  if (existing) return { meal: existing, created: false };
+  const src = getMeal(db, sourceId);
+  if (!src) return 'not_found';
+  if (src.status !== 'ready') return 'not_ready';
+
+  let imagePath: string | null = null;
+  if (src.image_path) {
+    const from = resolveUpload(uploadsDir, src.image_path);
+    if (from && fs.existsSync(from)) imagePath = saveImage(uploadsDir, t.date_str, t.client_id, fs.readFileSync(from));
+  }
+  try {
+    const r = db.sqlite
+      .prepare(
+        `INSERT INTO meal_logs (client_id, date_str, logged_at, meal_type, entry_mode, image_path, user_note,
+          food_summary, items_json, calories, protein_g, carbs_g, fat_g, status, ai_confidence, is_favorite)
+         VALUES (?, ?, ?, ?, 'clone', ?, ?, ?, ?, ?, ?, ?, ?, 'ready', ?, 0)`,
+      )
+      .run(t.client_id, t.date_str, t.logged_at, t.meal_type, imagePath, src.user_note, src.food_summary,
+        JSON.stringify(src.items), src.calories, src.protein_g, src.carbs_g, src.fat_g, src.ai_confidence);
+    return { meal: getMeal(db, Number(r.lastInsertRowid))!, created: true };
+  } catch (e: any) {
+    if (e?.code !== 'SQLITE_CONSTRAINT_UNIQUE') throw e;
+    return { meal: getMealByClientId(db, t.client_id)!, created: false };
   }
 }
