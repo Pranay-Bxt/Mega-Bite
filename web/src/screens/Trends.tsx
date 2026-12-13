@@ -6,7 +6,7 @@ import { WeightChart } from '../components/WeightChart';
 import { MonthCalendar } from '../components/MonthCalendar';
 import { CheckInCard } from '../components/CheckInCard';
 
-type Props = { today: string; onOpenDay: (date: string) => void; onOpenSettings: () => void };
+type Props = { today: string; onOpenDay: (date: string) => void; onOpenSettings: () => void; embedded?: boolean };
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -20,7 +20,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 
 const signed = (n: number, unit: string) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toLocaleString()}${unit}`;
 
-export function Trends({ today, onOpenDay, onOpenSettings }: Props) {
+export function Trends({ today, onOpenDay, onOpenSettings, embedded = false }: Props) {
   const week = useWeek(today);
   const [range, setRange] = useState<30 | 90>(30);
   const weight = useWeightSeries(range);
@@ -29,7 +29,9 @@ export function Trends({ today, onOpenDay, onOpenSettings }: Props) {
 
   return (
     <div className="view-inner lg:max-w-[1100px]">
-      <h1 className="display mb-4 text-[clamp(1.5rem,6vw,1.9rem)]">Trends</h1>
+      {embedded
+        ? <h2 className="display mb-4 mt-2 text-[clamp(1.3rem,5vw,1.6rem)]">Trends</h2>
+        : <h1 className="display mb-4 text-[clamp(1.5rem,6vw,1.9rem)]">Trends</h1>}
       <CheckInCard today={today} onOpenSettings={onOpenSettings} />
       {week.isError && (
         <div className="glass card mb-4 p-5 text-center">

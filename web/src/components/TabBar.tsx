@@ -1,9 +1,10 @@
-import { Camera, House, LineChart, PenLine, Settings2 } from 'lucide-react';
+import { Camera, Flame, House, PenLine, Settings2, Sprout } from 'lucide-react';
 import { useRef } from 'react';
 
 export const VIEWS = [
-  { id: 'today', label: 'Today', icon: House },
-  { id: 'trends', label: 'Trends', icon: LineChart },
+  { id: 'home', label: 'Home', icon: House },
+  { id: 'fitness', label: 'Fitness', icon: Flame },
+  { id: 'growth', label: 'Growth', icon: Sprout },
   { id: 'settings', label: 'Settings', icon: Settings2 },
 ] as const;
 
@@ -22,7 +23,7 @@ export function TabBar({ active, onSelect, onPhoto, onText }: Props) {
               key={v.id}
               onClick={() => onSelect(i)}
               aria-current={on ? 'page' : undefined}
-              className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold transition-colors duration-200 ${on ? 'bg-ink text-paper' : 'text-muted'}`}
+              className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-[13px] font-bold transition-colors duration-200 ${on ? 'bg-ink text-paper' : 'text-muted'}`}
             >
               <Icon size={18} strokeWidth={1.75} />
               <span className={on ? '' : 'sr-only sm:not-sr-only'}>{v.label}</span>

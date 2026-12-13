@@ -53,6 +53,22 @@ export function SettingsScreen() {
         <GoalSection />
       </Section>
 
+      <Section title="Growth and challenge">
+        <NumberRow label="Daily learning target" unit="min" value={form.growthDailyMinutes} onChange={(v) => set('growthDailyMinutes', Math.round(num(v)))} />
+        <label className="flex items-center justify-between gap-3">
+          <span className="font-medium">Challenge start</span>
+          <input className="field num !w-[11rem]" type="date" value={form.challengeStart ?? ''} onChange={(e) => set('challengeStart', e.target.value || null)} />
+        </label>
+        <NumberRow label="Challenge length" unit="days" value={form.challengeDays} onChange={(v) => set('challengeDays', Math.round(num(v)))} />
+        <NumberRow label="Usual gym session" unit="min" value={form.gymMinutes} onChange={(v) => set('gymMinutes', Math.round(num(v)))} />
+        <NumberRow label="Usual football" unit="min" value={form.footballMinutes} onChange={(v) => set('footballMinutes', Math.round(num(v)))} />
+        <label className="flex items-center justify-between gap-3">
+          <span className="font-medium">Hide weight on Home</span>
+          <input type="checkbox" className="size-6 accent-[var(--accent)]" checked={form.hideWeightHome} onChange={(e) => set('hideWeightHome', e.target.checked)} />
+        </label>
+        <p className="text-[13px] text-muted">Handy before you screenshot Home for your story.</p>
+      </Section>
+
       <Section title="Your foods">
         <SavedFoods />
       </Section>

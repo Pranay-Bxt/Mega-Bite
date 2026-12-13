@@ -24,7 +24,20 @@ export type Settings = {
   metDefaults: Record<'football' | 'gym' | 'running' | 'walking', number>; targetDeficitKcal: number;
   sex: 'male' | 'female' | null; age: number | null; heightCm: number | null; activity: Activity | null;
   goalMode: GoalMode; maintenanceKcal: number | null; goalSetOn: string | null; goalStartKg: number | null;
+  growthDailyMinutes: number; challengeStart: string | null; challengeDays: number; hideWeightHome: boolean;
+  gymMinutes: number; footballMinutes: number;
 };
+export type GrowthGoal = { id: number; name: string; target_hours: number; hours: number; pct: number; hours_left: number; eta: string | null; done: boolean };
+export type GrowthSession = { id: number; goal_id: number; goal_name: string; minutes: number; note: string | null; logged_at: string };
+export type Growth = { goals: GrowthGoal[]; today_minutes: number; daily_target_minutes: number; sessions_today: GrowthSession[] };
+export type DayChecks = {
+  date: string; greens: number;
+  nutrition: { status: 'green' | 'off' | 'none'; kcal: number; allowance: number };
+  training: { done: boolean; types: ActivityType[] };
+  upskilling: { minutes: number; target: number; done: boolean };
+};
+export type Challenge = { start: string; days: number; day: number; status: 'upcoming' | 'active' | 'done'; full_days: number; grid: { date: string; greens: number }[] };
+export type HomeData = { today: DayChecks; challenge: Challenge | null };
 export type Activity = 'desk' | 'feet' | 'physical';
 export type GoalMode = 'cut' | 'maintain' | 'gain';
 export type Pace = { days_per_kg: number; kg_per_week: number };
@@ -49,7 +62,7 @@ export type Day = {
 export type DayStatus = 'hit' | 'miss' | 'none';
 export type DayBrief = {
   date: string; calories: number; protein_g: number; allowance: number; exercise_kcal: number;
-  status: DayStatus; workouts: number; weight_kg: number | null; ema_kg: number | null; deficit: number | null;
+  status: DayStatus; workouts: number; workout_types: ActivityType[]; weight_kg: number | null; ema_kg: number | null; deficit: number | null;
 };
 export type Week = {
   end: string; days: DayBrief[]; logged_days: number; workout_days: number; avg_calories: number;
@@ -103,6 +116,13 @@ export const api = {
   savedFoods: () => call<{ foods: SavedFood[] }>('/api/foods/saved'),
   saveFood: (f: FoodDraft) => call<{ food: SavedFood }>('/api/foods', jsonInit('POST', f)),
   deleteFood: (id: number) => call<void>(`/api/foods/saved/${id}`, { method: 'DELETE' }),
+  growth: (today: string) => call<Growth>(`/api/growth?today=${today}`),
+  createGoal: (b: { name: string; target_hours: number }) => call<{ goal: { id: number } }>('/api/growth/goals', jsonInit('POST', b)),
+  patchGoal: (id: number, b: { name?: string; target_hours?: number }) => call<unknown>(`/api/growth/goals/${id}`, jsonInit('PATCH', b)),
+  deleteGoal: (id: number) => call<void>(`/api/growth/goals/${id}`, { method: 'DELETE' }),
+  logSession: (b: { goal_id: number; date_str: string; minutes: number; note?: string; logged_at: string }) => call<unknown>('/api/growth/sessions', jsonInit('POST', b)),
+  deleteSession: (id: number) => call<void>(`/api/growth/sessions/${id}`, { method: 'DELETE' }),
+  home: (today: string) => call<HomeData>(`/api/home?today=${today}`),
   settings: () => call<{ settings: Settings }>('/api/settings'),
   saveSettings: (patch: Partial<Settings>) => call<{ settings: Settings }>('/api/settings', jsonInit('PUT', patch)),
 };
@@ -131,6 +151,13 @@ export function useGoal(today: string) {
   return useQuery({ queryKey: ['goal', today], queryFn: () => api.goal(today) });
 }
 
+export function useGrowth(today: string) {
+  return useQuery({ queryKey: ['growth', today], queryFn: () => api.growth(today) });
+}
+export function useHome(today: string) {
+  return useQuery({ queryKey: ['home', today], queryFn: () => api.home(today) });
+}
+
 export function useSavedFoods() {
   return useQuery({ queryKey: ['saved-foods'], queryFn: async () => (await api.savedFoods()).foods });
 }
@@ -153,7 +180,7 @@ export function useApiMutation<A, R>(fn: (a: A) => Promise<R>) {
       void qc.invalidateQueries({ queryKey: ['day'] });
       void qc.invalidateQueries({ queryKey: ['settings'] });
       void qc.invalidateQueries({ queryKey: ['usuals'] });
-      for (const k of ['week', 'calendar', 'weight', 'saved-foods', 'goal']) void qc.invalidateQueries({ queryKey: [k] });
+      for (const k of ['week', 'calendar', 'weight', 'saved-foods', 'goal', 'growth', 'home']) void qc.invalidateQueries({ queryKey: [k] });
     },
   });
 }

@@ -8,9 +8,15 @@ import { logErrorMessage, rollToday } from './lib/logging';
 import { Today } from './screens/Today';
 import { Trends } from './screens/Trends';
 import { SettingsScreen } from './screens/Settings';
+import { HomeScreen } from './screens/Home';
+import { GrowthScreen } from './screens/Growth';
 import { MealEditSheet } from './components/MealEditSheet';
 import { WorkoutSheet } from './components/WorkoutSheet';
 import { WeightSheet } from './components/WeightSheet';
+
+const FITNESS = VIEWS.findIndex((v) => v.id === 'fitness');
+const GROWTH = VIEWS.findIndex((v) => v.id === 'growth');
+const SETTINGS = VIEWS.findIndex((v) => v.id === 'settings');
 
 export default function App() {
   const [today, setToday] = useState(() => localDateStr(new Date()));
@@ -57,7 +63,7 @@ export default function App() {
   // One-tap "log again": show today, and offer Undo for a few seconds.
   const [logged, setLogged] = useState<Meal | null>(null);
   const clearLogged = useCallback(() => setLogged(null), []);
-  const onLogged = useCallback((m: Meal) => { setDate(m.date_str); select(0); setLogged(m); }, [select]);
+  const onLogged = useCallback((m: Meal) => { setDate(m.date_str); select(FITNESS); setLogged(m); }, [select]);
   const [notice, setNotice] = useState<string | null>(null);
   const clearNotice = useCallback(() => setNotice(null), []);
   const undo = useApiMutation(async (id: number) => {
@@ -69,13 +75,20 @@ export default function App() {
       <main ref={views} className="views">
         {VIEWS.map((v, i) => (
           <section key={v.id} className="view" aria-label={v.label} aria-hidden={active !== i} inert={active !== i ? true : undefined}>
-            {v.id === 'today' && (
-              <Today
-                date={date} today={today} setDate={setDate}
-                onOpenMeal={setEditing} onAddWorkout={() => setWorkoutOpen(true)} onWeight={() => setWeightOpen(true)}
-              />
+            {v.id === 'home' && (
+              <HomeScreen today={today} onOpenGrowth={() => select(GROWTH)} onOpenSettings={() => select(SETTINGS)}
+                onOpenDay={(d) => { setDate(d); select(FITNESS); }} />
             )}
-            {v.id === 'trends' && <Trends today={today} onOpenDay={(d) => { setDate(d); select(0); }} onOpenSettings={() => select(2)} />}
+            {v.id === 'fitness' && (
+              <>
+                <Today
+                  date={date} today={today} setDate={setDate}
+                  onOpenMeal={setEditing} onAddWorkout={() => setWorkoutOpen(true)} onWeight={() => setWeightOpen(true)}
+                />
+                <Trends embedded today={today} onOpenDay={(d) => { setDate(d); select(FITNESS); }} onOpenSettings={() => select(SETTINGS)} />
+              </>
+            )}
+            {v.id === 'growth' && <GrowthScreen today={today} />}
             {v.id === 'settings' && <SettingsScreen />}
           </section>
         ))}
@@ -84,8 +97,8 @@ export default function App() {
       <TabBar
         active={active}
         onSelect={select}
-        onPhoto={(photo) => { select(0); setLog({ open: true, photo, at: new Date() }); }}
-        onText={() => { select(0); setLog({ open: true, photo: null, at: new Date() }); }}
+        onPhoto={(photo) => { select(FITNESS); setLog({ open: true, photo, at: new Date() }); }}
+        onText={() => { select(FITNESS); setLog({ open: true, photo: null, at: new Date() }); }}
       />
 
       <LogSheet

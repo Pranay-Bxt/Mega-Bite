@@ -2,11 +2,12 @@ import { useRef, useState } from 'react';
 import type { WeightPoint } from '../api';
 import { weightDomain, weightTicks } from '../lib/charts';
 
-const W = 340, H = 170, L = 34, R = 10, T = 12, B = 24;
+const W = 340, H0 = 170, L = 34, R = 10, T = 12, B = 24;
 const short = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
 /** Morning weigh-ins as faint dots, the 7-day trend (EMA) as the accent line. Tap or hover for values. */
-export function WeightChart({ series }: { series: WeightPoint[] }) {
+export function WeightChart({ series, height = H0 }: { series: WeightPoint[]; height?: number }) {
+  const H = height;
   const svg = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [lo, hi] = weightDomain(series.flatMap((p) => [p.weight_kg, p.ema_kg]));
