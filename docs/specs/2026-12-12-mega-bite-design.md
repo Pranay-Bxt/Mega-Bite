@@ -287,3 +287,9 @@ Extract the nutrition facts per 100g (or per serving if 100g is unavailable) fro
   "kcal_per_100g": number, "protein_per_100g": number,
   "carbs_per_100g": number, "fat_per_100g": number }
 ```
+
+### 5.16 Repeat meals and favourites (Milestone 2b, approved 2026-12-13)
+- **Usuals**: `GET /api/meals/usuals?today=YYYY-MM-DD` → up to 8 ready meals: starred meals first (newest first), then "recent repeats": meals whose item signature (sorted item names + grams) was logged on ≥ 2 distinct days in the 14 days ending `today`, newest instance each, skipping signatures already shown.
+- **Clone** (`POST /api/meals/:id/clone`, JSON `{client_id, date_str, logged_at, meal_type}`): copies a **ready** meal's items, totals, summary, note and confidence into a new ready meal (`entry_mode='clone'`, not starred), with its own copy of the photo. No model call. Idempotent on `client_id` (201 new / 200 existing). 404 unknown source, 409 source not ready, 400 bad body.
+- **Phone**: the "type it" sheet shows a Usuals chip row; one tap clones the meal to today at the current time with the time-of-day meal type, closes the sheet and shows "Logged · Undo" for 5 s (Undo deletes the copy). The meal edit sheet gets **Log again** for ready meals (always logs to today, now).
+- Approaches considered: a separate Favourites screen (an extra screen and taps); cloning without copying the photo (deleting the original would break the copy's photo). Chosen: chips inside the existing type sheet + photo copy.
