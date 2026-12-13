@@ -107,4 +107,14 @@ CREATE TABLE food_portions (
 CREATE INDEX food_portions_fdc ON food_portions(fdc_id);
 `,
   },
+  {
+    id: '0004_demo_marks',
+    sql: `
+CREATE TABLE demo_marks (
+  kind TEXT NOT NULL,
+  key TEXT NOT NULL,
+  PRIMARY KEY (kind, key)
+);
+`,
+  },
 ];
