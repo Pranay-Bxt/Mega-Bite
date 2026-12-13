@@ -6,11 +6,11 @@ import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { openDb, type Db } from '../src/db/open.js';
 
-export function makeApp() {
+export function makeApp(o: { ollama?: import("../src/ai/ollama.js").OllamaClient } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cos-'));
   const config = loadConfig({ APP_ROOT: root });
   const db = openDb(':memory:');
-  const app = createApp({ config, db, ollamaPing: async () => false });
+  const app = createApp({ config, db, ollamaPing: async () => false, ollama: o.ollama });
   return { app, db, config, root };
 }
 

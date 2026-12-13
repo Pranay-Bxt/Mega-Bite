@@ -89,7 +89,12 @@ export function shortlist(db: Db, name: string, state: string, limit = 8): FoodR
       + (l.every((w) => itemWords.has(w)) ? 2 : l.some((w) => itemWords.has(w)) ? 1 : 0)
       - (processed.some((w) => fw.has(w)) ? 2 : 0);
   };
-  return searchFoods(db, name, 400)
+  // The user's own foods (scanned labels) sharing a word with the item go first.
+  const mine: FoodRef[] = (db.sqlite.prepare('SELECT * FROM saved_foods ORDER BY id DESC').all() as any[])
+    .filter((r) => [...words(r.name)].some((w) => itemWords.has(w) && !STOP.has(w)))
+    .slice(0, 3)
+    .map(fromSaved);
+  return [...mine, ...searchFoods(db, name, 400)
     .map((f, rank) => ({ f, rank, s: score(f) }))
     .sort((a, b) => b.s - a.s || a.rank - b.rank)
     .map((x) => x.f)
@@ -98,8 +103,8 @@ export function shortlist(db: Db, name: string, state: string, limit = 8): FoodR
       const fw = words(f.name);
       return !banned.some((w) => fw.has(w));
     })
-    .slice(0, limit)
-    .map(({ state: _s, ...f }) => f);
+    .map(({ state: _s, ...f }) => f as FoodRef)]
+    .slice(0, limit);
 }
 
 /** A user correction: the same food name + state resolves to this food from now on. */

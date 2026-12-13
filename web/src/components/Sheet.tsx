@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { X } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 type Props = { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode };
 
@@ -20,7 +21,8 @@ export function Sheet({ open, onClose, title, children, footer }: Props) {
     };
   }, [open, onClose]);
 
-  return (
+  // Rendered on <body>: a sheet opened from inside a glass card would otherwise be trapped by the card's backdrop-filter.
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
@@ -51,6 +53,7 @@ export function Sheet({ open, onClose, title, children, footer }: Props) {
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

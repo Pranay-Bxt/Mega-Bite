@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, useApiMutation, useSettings, type Settings } from '../api';
 import { useTheme, type ThemePref } from '../lib/theme';
+import { SavedFoods } from '../components/SavedFoods';
 
 const MET_LABELS = { football: 'Football', gym: 'Gym', running: 'Running', walking: 'Walking' } as const;
 
@@ -32,6 +33,10 @@ export function SettingsScreen() {
   return (
     <div className="view-inner space-y-5">
       <h1 className="display text-[clamp(1.5rem,6vw,1.9rem)]">Settings</h1>
+
+      <Section title="Your foods">
+        <SavedFoods />
+      </Section>
 
       <Section title="Daily goals">
         <NumberRow label="Calories" unit="kcal" value={form.dailyCalorieGoal} onChange={(v) => set('dailyCalorieGoal', Math.round(num(v)))} />

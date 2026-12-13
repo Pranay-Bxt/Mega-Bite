@@ -39,6 +39,11 @@ export type Week = {
   end: string; days: DayBrief[]; logged_days: number; workout_days: number; avg_calories: number;
   avg_protein_g: number; avg_under_allowance: number; weight_change_kg: number | null;
 };
+export type FoodDraft = {
+  name: string; brand: string | null; default_serving_g: number;
+  kcal_per_100g: number; protein_per_100g: number; carbs_per_100g: number; fat_per_100g: number;
+};
+export type SavedFood = FoodDraft & { id: number; created_at: string };
 export type WeightPoint = { date_str: string; weight_kg: number; ema_kg: number };
 
 export class ApiError extends Error {
@@ -75,6 +80,10 @@ export const api = {
   week: (end: string, today?: string) => call<Week>(`/api/week/${end}${today ? `?today=${today}` : ''}`),
   calendar: (year: number, month: number) => call<{ year: number; month: number; days: DayBrief[] }>(`/api/calendar/${year}/${month}`),
   weight: (days: number) => call<{ series: WeightPoint[] }>(`/api/weight?days=${days}`),
+  scanLabel: (form: FormData) => call<{ draft: FoodDraft }>('/api/foods/scan-label', { method: 'POST', body: form }),
+  savedFoods: () => call<{ foods: SavedFood[] }>('/api/foods/saved'),
+  saveFood: (f: FoodDraft) => call<{ food: SavedFood }>('/api/foods', jsonInit('POST', f)),
+  deleteFood: (id: number) => call<void>(`/api/foods/saved/${id}`, { method: 'DELETE' }),
   settings: () => call<{ settings: Settings }>('/api/settings'),
   saveSettings: (patch: Partial<Settings>) => call<{ settings: Settings }>('/api/settings', jsonInit('PUT', patch)),
 };
@@ -99,6 +108,10 @@ export function useWeightSeries(days: number) {
   return useQuery({ queryKey: ['weight', days], queryFn: async () => (await api.weight(days)).series });
 }
 
+export function useSavedFoods() {
+  return useQuery({ queryKey: ['saved-foods'], queryFn: async () => (await api.savedFoods()).foods });
+}
+
 export function useSettings() {
   return useQuery({ queryKey: ['settings'], queryFn: async () => (await api.settings()).settings });
 }
@@ -117,7 +130,7 @@ export function useApiMutation<A, R>(fn: (a: A) => Promise<R>) {
       void qc.invalidateQueries({ queryKey: ['day'] });
       void qc.invalidateQueries({ queryKey: ['settings'] });
       void qc.invalidateQueries({ queryKey: ['usuals'] });
-      for (const k of ['week', 'calendar', 'weight']) void qc.invalidateQueries({ queryKey: [k] });
+      for (const k of ['week', 'calendar', 'weight', 'saved-foods']) void qc.invalidateQueries({ queryKey: [k] });
     },
   });
 }

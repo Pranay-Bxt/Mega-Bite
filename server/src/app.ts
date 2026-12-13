@@ -6,13 +6,14 @@ import { getSettings } from './db/settings.js';
 import { registerDayRoutes } from './day/routes.js';
 import { registerMealRoutes } from './meals/routes.js';
 import { registerFoodRoutes } from './nutrition/routes.js';
+import type { OllamaClient } from './ai/ollama.js';
 import { registerSettingsRoutes } from './settings/routes.js';
 import { registerWeightRoutes } from './weight/routes.js';
 import { registerWorkoutRoutes } from './workouts/routes.js';
 import { mountWeb } from './ops/web.js';
 import { resolveUpload } from './storage/images.js';
 
-export type AppDeps = { config: Config; db: Db; ollamaPing: () => Promise<boolean> };
+export type AppDeps = { config: Config; db: Db; ollamaPing: () => Promise<boolean>; ollama?: OllamaClient };
 
 export function createApp(deps: AppDeps): Hono {
   const app = new Hono();
