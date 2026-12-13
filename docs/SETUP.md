@@ -32,9 +32,9 @@ Already done on your laptop: Node v26, Tailscale (laptop `sam` + your iPhone on 
 5. **Turn on HTTPS in Tailscale**: Tailscale admin console → DNS → make sure **MagicDNS** is on and enable **HTTPS Certificates**.
 6. **Expose the app on the tailnet** (one time; it survives reboots):
    ```powershell
-   tailscale serve --bg http://localhost:3000
+   tailscale serve --bg --https=3000 http://localhost:3000
    ```
-   `tailscale serve status` shows your `https://sam.<tailnet>.ts.net` URL.
+   `tailscale serve status` shows your `https://sam.<tailnet>.ts.net:3000` URL (the same port number as the app, so each local app keeps its own port: Mega-Bite 3000, Bankai 4100). On home Wi-Fi without Tailscale, use `http://<laptop-ip>:3000` (needs `HOST=0.0.0.0`).
 7. **On the iPhone**: open the Tailscale app and make sure it's connected (it was offline for 4 days). Open the URL in **Safari** → Share → **Add to Home Screen**.
 
 ### Also on home Wi-Fi without Tailscale (optional)
