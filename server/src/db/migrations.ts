@@ -143,4 +143,30 @@ INSERT INTO goal_history (set_on, maintenance_kcal, goal_kcal)
   WHERE goal_set_on IS NOT NULL AND maintenance_kcal IS NOT NULL;
 `,
   },
+  {
+    id: '0007_growth',
+    sql: `
+CREATE TABLE growth_goals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  target_hours REAL NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE growth_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  goal_id INTEGER NOT NULL REFERENCES growth_goals(id) ON DELETE CASCADE,
+  date_str TEXT NOT NULL,
+  minutes INTEGER NOT NULL,
+  note TEXT,
+  logged_at TEXT NOT NULL
+);
+CREATE INDEX growth_sessions_date ON growth_sessions(date_str);
+ALTER TABLE user_settings ADD COLUMN growth_daily_minutes INTEGER NOT NULL DEFAULT 60;
+ALTER TABLE user_settings ADD COLUMN challenge_start TEXT;
+ALTER TABLE user_settings ADD COLUMN challenge_days INTEGER NOT NULL DEFAULT 30;
+ALTER TABLE user_settings ADD COLUMN hide_weight_home INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE user_settings ADD COLUMN gym_minutes INTEGER NOT NULL DEFAULT 60;
+ALTER TABLE user_settings ADD COLUMN football_minutes INTEGER NOT NULL DEFAULT 90;
+`,
+  },
 ];

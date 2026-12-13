@@ -39,6 +39,12 @@ export const SettingsInputSchema = z
     maintenanceKcal: z.number().int().min(1000).max(6000).nullable(),
     goalSetOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
     goalStartKg: z.number().min(20).max(300).nullable(),
+    growthDailyMinutes: z.number().int().min(5).max(600),
+    challengeStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+    challengeDays: z.number().int().min(1).max(365),
+    hideWeightHome: z.boolean(),
+    gymMinutes: z.number().int().min(1).max(600),
+    footballMinutes: z.number().int().min(1).max(600),
   })
   .strict();
 
@@ -64,6 +70,12 @@ export function getSettings(db: Db): Settings {
     maintenanceKcal: r.maintenance_kcal ?? null,
     goalSetOn: r.goal_set_on ?? null,
     goalStartKg: r.goal_start_kg ?? null,
+    growthDailyMinutes: r.growth_daily_minutes,
+    challengeStart: r.challenge_start ?? null,
+    challengeDays: r.challenge_days,
+    hideWeightHome: !!r.hide_weight_home,
+    gymMinutes: r.gym_minutes,
+    footballMinutes: r.football_minutes,
   };
 }
 
@@ -73,12 +85,14 @@ export function updateSettings(db: Db, patch: Partial<SettingsInput>): Settings 
     .prepare(
       `UPDATE user_settings SET weight_kg=?, daily_calorie_goal=?, daily_protein_goal=?, eat_back_exercise_pct=?,
        ollama_model=?, chips_json=?, met_defaults_json=?, target_deficit_kcal=?,
-       sex=?, age=?, height_cm=?, activity=?, goal_mode=?, maintenance_kcal=?, goal_set_on=?, goal_start_kg=?, updated_at=? WHERE id=1`,
+       sex=?, age=?, height_cm=?, activity=?, goal_mode=?, maintenance_kcal=?, goal_set_on=?, goal_start_kg=?,
+       growth_daily_minutes=?, challenge_start=?, challenge_days=?, hide_weight_home=?, gym_minutes=?, football_minutes=?, updated_at=? WHERE id=1`,
     )
     .run(
       next.weightKg, next.dailyCalorieGoal, next.dailyProteinGoal, next.eatBackPct, next.ollamaModel,
       JSON.stringify(next.chips), JSON.stringify(next.metDefaults), next.targetDeficitKcal,
       next.sex, next.age, next.heightCm, next.activity, next.goalMode, next.maintenanceKcal, next.goalSetOn, next.goalStartKg,
+      next.growthDailyMinutes, next.challengeStart, next.challengeDays, next.hideWeightHome ? 1 : 0, next.gymMinutes, next.footballMinutes,
       new Date().toISOString(),
     );
   return next;
