@@ -9,7 +9,7 @@ import { pendingJobs, resetJobForRetry } from '../jobs/repo.js';
 import { deleteImage, saveImage } from '../storage/images.js';
 import { DateStr, IsoWithOffset, MealItemSchema, MealType, PositiveGrams, Uuid } from '../validation.js';
 import {
-  cloneMeal, createPendingMeal, deleteMeal, getMeal, getMealByClientId, setMealAnalyzing, setMealItems, updateMealMeta,
+  cloneMeal, createPendingMeal, deleteMeal, listUsuals, getMeal, getMealByClientId, setMealAnalyzing, setMealItems, updateMealMeta,
 } from './repo.js';
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -122,6 +122,12 @@ export function registerMealRoutes(app: Hono, deps: AppDeps) {
       resetJobForRetry(db, meal.id);
     })();
     return c.json({ meal: getMeal(db, meal.id) }, 202);
+  });
+
+  app.get('/api/meals/usuals', (c) => {
+    const today = DateStr.safeParse(c.req.query('today'));
+    if (!today.success) return c.json({ error: 'today must be YYYY-MM-DD' }, 400);
+    return c.json({ meals: listUsuals(db, today.data) });
   });
 
   app.post('/api/meals/:id/clone', async (c) => {

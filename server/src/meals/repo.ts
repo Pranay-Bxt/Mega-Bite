@@ -140,3 +140,46 @@ export function cloneMeal(
     return { meal: getMealByClientId(db, t.client_id)!, created: false };
   }
 }
+
+/** Same foods at the same weights = the same usual meal, whatever the model titled it. */
+export function mealSignature(items: MealItem[]): string {
+  return items
+    .map((i) => `${i.name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()}:${Math.round(i.grams)}`)
+    .sort()
+    .join('|');
+}
+
+function shiftDate(dateStr: string, days: number): string {
+  const d = new Date(`${dateStr}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Spec §5.16: starred meals (newest first), then meals repeated on ≥ 2 days in the 14 days ending today. */
+export function listUsuals(db: Db, today: string, limit = 8): Meal[] {
+  const ready = (sql: string, ...args: unknown[]) =>
+    (db.sqlite.prepare(sql).all(...args) as any[]).map(rowToMeal);
+  const out: Meal[] = [];
+  const seen = new Set<string>();
+  const push = (m: Meal) => {
+    const sig = mealSignature(m.items);
+    if (seen.has(sig) || out.length >= limit) return;
+    seen.add(sig);
+    out.push(m);
+  };
+
+  for (const m of ready("SELECT * FROM meal_logs WHERE status='ready' AND is_favorite=1 ORDER BY date_str DESC, logged_at DESC, id DESC")) push(m);
+
+  const recent = ready(
+    "SELECT * FROM meal_logs WHERE status='ready' AND date_str BETWEEN ? AND ? ORDER BY date_str DESC, logged_at DESC, id DESC",
+    shiftDate(today, -13), today,
+  );
+  const days = new Map<string, Set<string>>();
+  for (const m of recent) {
+    const sig = mealSignature(m.items);
+    if (!days.has(sig)) days.set(sig, new Set());
+    days.get(sig)!.add(m.date_str);
+  }
+  for (const m of recent) if (days.get(mealSignature(m.items))!.size >= 2) push(m);
+  return out;
+}
