@@ -19,14 +19,15 @@ export function WeekBars({ days, today }: { days: DayBrief[]; today: string }) {
         {days.map((d) => {
           const on = d.date === sel;
           const h = d.status === 'none' ? 0 : Math.max(4, (d.calories / max) * H);
-          const color = d.status === 'miss' ? 'var(--chart-miss)' : 'var(--chart-hit)';
+          const open = d.date === today; // still being eaten: neutral until the day is over
+          const color = open ? 'var(--faint)' : d.status === 'miss' ? 'var(--chart-miss)' : 'var(--chart-hit)';
           return (
             <button
               key={d.date}
               className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end rounded-[14px] outline-offset-2"
               onClick={() => setSel(d.date)}
               aria-pressed={on}
-              aria-label={`${longDay(d.date)}: ${d.status === 'none' ? 'no meals logged' : `${fmt(d.calories)} of ${fmt(d.allowance)} kcal, ${d.status === 'hit' ? 'on target' : 'over'}`}`}
+              aria-label={`${longDay(d.date)}: ${d.status === 'none' ? 'no meals logged' : `${fmt(d.calories)} of ${fmt(d.allowance)} kcal, ${open ? 'today so far' : d.status === 'hit' ? 'on target' : 'off target'}`}`}
             >
               {on && d.status !== 'none' && (
                 <span className="num absolute z-10 whitespace-nowrap rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-paper" style={{ bottom: h + 30 }}>

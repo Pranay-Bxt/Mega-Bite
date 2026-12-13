@@ -130,4 +130,17 @@ ALTER TABLE user_settings ADD COLUMN goal_set_on TEXT;
 ALTER TABLE user_settings ADD COLUMN goal_start_kg REAL;
 `,
   },
+  {
+    id: '0006_goal_history',
+    sql: `
+CREATE TABLE goal_history (
+  set_on TEXT PRIMARY KEY,
+  maintenance_kcal INTEGER NOT NULL,
+  goal_kcal INTEGER NOT NULL
+);
+INSERT INTO goal_history (set_on, maintenance_kcal, goal_kcal)
+  SELECT goal_set_on, maintenance_kcal, daily_calorie_goal FROM user_settings
+  WHERE goal_set_on IS NOT NULL AND maintenance_kcal IS NOT NULL;
+`,
+  },
 ];

@@ -26,6 +26,7 @@ describe('day status (allowance 2100, hit = within 150 kcal either way)', () => 
     let { body } = await get(app, '/api/calendar/2026/12');
     expect(body).toMatchObject({ total_deficit: null, fat_kg: null, logged_days: 0 });
     updateSettings(db, { maintenanceKcal: 2800, dailyCalorieGoal: 2100, eatBackPct: 50 });
+    (await import('../src/goal/history.js')).recordPlan(db, '2026-11-01', 2800, 2100);
     insertReadyMeal(db, { date_str: '2026-12-01', calories: 2000 });
     insertReadyMeal(db, { date_str: '2026-12-02', calories: 2600 });
     await post(app, '/api/workouts', { date_str: '2026-12-02', logged_at: '2026-12-02T18:00:00+01:00', activity_type: 'custom', duration_mins: 60, calories_override: 400 });
@@ -40,6 +41,7 @@ describe('day status (allowance 2100, hit = within 150 kcal either way)', () => 
     const { app, db } = makeApp();
     const { updateSettings } = await import('../src/db/settings.js');
     updateSettings(db, { maintenanceKcal: 2800 });
+    (await import('../src/goal/history.js')).recordPlan(db, '2026-11-01', 2800, 2100);
     insertReadyMeal(db, { date_str: '2026-12-01', calories: 2000 });
     insertReadyMeal(db, { date_str: '2026-12-02', calories: 500 });
     const { body } = await get(app, '/api/calendar/2026/12?today=2026-12-02');

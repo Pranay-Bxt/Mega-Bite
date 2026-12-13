@@ -40,7 +40,8 @@ export function GoalSection() {
   const formula = formulaMaintenance(profile, g.weight_kg);
   const maintenance = basis === 'measured' && measured ? measured.kcal : formula?.maintenance ?? null;
   const target = maintenance !== null ? goalFor(maintenance, mode, amount) : null;
-  const belowRest = target !== null && formula !== null && target < formula.bmr;
+  const restBurn = formula?.bmr ?? g.bmr;
+  const belowRest = target !== null && restBurn !== null && target < restBurn;
   const set = (p: Partial<ProfileDraft>) => { setProfile({ ...profile, ...p }); setStatus(null); };
   const numOrNull = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')));
   const cur = g.current;
@@ -79,7 +80,9 @@ export function GoalSection() {
       </div>
 
       <div className="row space-y-2 p-4">
-        <p className="text-[13px] text-muted">Using your trend weight <span className="num font-bold text-ink">{g.weight_kg.toFixed(1)} kg</span></p>
+        {g.weight_source === 'trend'
+          ? <p className="text-[13px] text-muted">Using your trend weight <span className="num font-bold text-ink">{g.weight_kg.toFixed(1)} kg</span></p>
+          : <p className="text-[13px]" role="status"><span className="font-semibold" style={{ color: 'var(--chart-miss)' }}>No weigh-in yet: </span>using {g.weight_kg.toFixed(1)} kg for now. Log your morning weight on the home page for a real figure.</p>}
         {formula ? (
           measured ? (
             <div className="segmented" role="group" aria-label="Maintenance to use">
@@ -115,7 +118,7 @@ export function GoalSection() {
         <div className="space-y-1">
           <p className="display num text-[clamp(1.5rem,6vw,1.9rem)]">Eat {fmt(target)} kcal a day</p>
           <p className="text-muted">{paceText(mode, pace(mode, amount))}</p>
-          {belowRest && <p className="text-[13px]" role="status"><span className="font-semibold" style={{ color: 'var(--chart-miss)' }}>Careful: </span>that’s below your resting burn ({fmt(formula!.bmr)} kcal). A smaller deficit is easier to keep up.</p>}
+          {belowRest && <p className="text-[13px]" role="status"><span className="font-semibold" style={{ color: 'var(--chart-miss)' }}>Careful: </span>that’s below your resting burn ({fmt(restBurn!)} kcal). A smaller deficit is easier to keep up.</p>}
         </div>
       )}
 

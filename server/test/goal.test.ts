@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bmr, formulaMaintenance, goalFor, pace, measuredMaintenance, type Profile } from '../src/domain/goal.js';
+import { bmr, formulaMaintenance, goalFor, pace, measuredMaintenance, weightSlope, type Profile } from '../src/domain/goal.js';
 import { openDb } from '../src/db/open.js';
 import { getSettings, updateSettings } from '../src/db/settings.js';
 
@@ -35,16 +35,23 @@ describe('plan', () => {
 const days = (n: number, kcal: number | null, ex = 0) => Array.from({ length: n }, () => ({ calories: kcal, exercise: ex }));
 describe('measured maintenance', () => {
   it('adds back what the weight loss says you burned, minus logged workouts', () => {
-    const r = measuredMaintenance(days(21, 2000, 210), 90.6, 90.0, 20);
+    const r = measuredMaintenance(days(21, 2000, 210), -0.03);
     expect(r).toEqual({ kcal: 2021, tdee: 2231, logged_days: 21 });
   });
   it('averages only days with meals logged', () => {
-    const r = measuredMaintenance([...days(15, 2000), ...days(6, null)], 90, 90, 20);
+    const r = measuredMaintenance([...days(15, 2000), ...days(6, null)], 0);
     expect(r).toEqual({ kcal: 2000, tdee: 2000, logged_days: 15 });
   });
   it('waits for 14 logged days and a trend weight at both ends', () => {
-    expect(measuredMaintenance(days(13, 2000), 90, 89.5, 20)).toEqual({ reason: expect.stringMatching(/14 days/), logged_days: 13 });
-    expect(measuredMaintenance(days(21, 2000), null, 89.5, 20)).toEqual({ reason: expect.stringMatching(/weigh/i), logged_days: 21 });
+    expect(measuredMaintenance(days(13, 2000), -0.02)).toEqual({ reason: expect.stringMatching(/14 days/), logged_days: 13 });
+    expect(measuredMaintenance(days(21, 2000), null)).toEqual({ reason: expect.stringMatching(/weigh/i), logged_days: 21 });
+  });
+  it('reads the weight trend as a straight line through the weigh-ins, not the lagging average', () => {
+    const w = (d: string, kg: number) => ({ date_str: d, weight_kg: kg });
+    const steady = Array.from({ length: 14 }, (_, i) => w(`2026-12-${String(i + 1).padStart(2, '0')}`, 90 - 0.1 * i));
+    expect(weightSlope(steady)).toBeCloseTo(-0.1, 6);
+    expect(weightSlope([w('2026-12-01', 90), w('2026-12-02', 89)])).toBeNull(); // too few, too close
+    expect(weightSlope([w('2026-12-01', 90), w('2026-12-03', 89.8), w('2026-12-06', 89.7), w('2026-12-09', 89.5)])).toBeNull(); // only 8 days apart
   });
 });
 

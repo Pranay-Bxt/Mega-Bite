@@ -27,23 +27,39 @@ export function pace(mode: GoalMode, amount: number): { days_per_kg: number; kg_
 }
 
 export const MIN_LOGGED_DAYS = 14;
+export const MIN_WEIGH_INS = 4;
+export const MIN_WEIGH_SPAN_DAYS = 10;
 export type MeasuredDay = { calories: number | null; exercise: number };
 export type Measured = { kcal: number; tdee: number; logged_days: number } | { reason: string; logged_days: number };
 
 /**
- * What you really burn: average intake on logged days plus the energy the trend-weight change accounts for.
+ * Weight change per day: a least-squares line through the raw weigh-ins. Unlike the 7-day average it has no
+ * lag when weigh-ins start mid-window. Null with fewer than 4 weigh-ins or less than 10 days between first and last.
+ */
+export function weightSlope(weighIns: { date_str: string; weight_kg: number }[]): number | null {
+  if (weighIns.length < MIN_WEIGH_INS) return null;
+  const x = weighIns.map((w) => Date.parse(`${w.date_str}T00:00:00Z`) / 86_400_000);
+  if (Math.max(...x) - Math.min(...x) < MIN_WEIGH_SPAN_DAYS) return null;
+  const n = x.length, mx = x.reduce((a, b) => a + b, 0) / n, my = weighIns.reduce((a, w) => a + w.weight_kg, 0) / n;
+  let num = 0, den = 0;
+  x.forEach((xi, i) => { num += (xi - mx) * (weighIns[i].weight_kg - my); den += (xi - mx) ** 2; });
+  return num / den;
+}
+
+/**
+ * What you really burn: average intake on logged days plus the energy the weight change accounts for.
  * Workouts are taken back out so the figure compares with the formula's daily-life maintenance.
  */
-export function measuredMaintenance(days: MeasuredDay[], emaStart: number | null, emaEnd: number | null, spanDays: number): Measured {
+export function measuredMaintenance(days: MeasuredDay[], kgPerDay: number | null): Measured {
   const logged = days.filter((d) => d.calories !== null);
   if (logged.length < MIN_LOGGED_DAYS) {
     return { reason: `Needs meals logged on ${MIN_LOGGED_DAYS} days of the last 3 weeks (${logged.length} so far).`, logged_days: logged.length };
   }
-  if (emaStart === null || emaEnd === null || spanDays <= 0) {
-    return { reason: 'Needs weigh-ins at the start and end of the last 3 weeks.', logged_days: logged.length };
+  if (kgPerDay === null) {
+    return { reason: `Needs at least ${MIN_WEIGH_INS} weigh-ins spread over ${MIN_WEIGH_SPAN_DAYS}+ days of the last 3 weeks.`, logged_days: logged.length };
   }
   const intake = logged.reduce((a, d) => a + d.calories!, 0) / logged.length;
-  const tdee = Math.round(intake - ((emaEnd - emaStart) * KCAL_PER_KG) / spanDays);
+  const tdee = Math.round(intake - kgPerDay * KCAL_PER_KG);
   const workouts = days.reduce((a, d) => a + d.exercise, 0) / days.length;
   return { kcal: Math.round(tdee - workouts), tdee, logged_days: logged.length };
 }

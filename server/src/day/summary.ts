@@ -2,6 +2,7 @@ import type { Db } from '../db/open.js';
 import { getSettings } from '../db/settings.js';
 import { allowance } from '../domain/exercise.js';
 import { KCAL_PER_KG } from '../domain/goal.js';
+import { planOn } from '../goal/history.js';
 import { listMealsForDate } from '../meals/repo.js';
 import { weightForDate } from '../weight/repo.js';
 import { listWorkoutsForDate } from '../workouts/repo.js';
@@ -23,13 +24,14 @@ export function dayBrief(db: Db, date: string): DayBrief {
   const ready = listMealsForDate(db, date).filter((m) => m.status === 'ready');
   const workouts = listWorkoutsForDate(db, date);
   const exercise = workouts.reduce((a, w) => a + w.calories_burned, 0);
-  const allow = allowance(s.dailyCalorieGoal, exercise, s.eatBackPct);
+  const plan = planOn(db, date);
+  const allow = allowance(plan.goal, exercise, s.eatBackPct);
   const calories = ready.reduce((a, m) => a + m.calories, 0);
   const w = weightForDate(db, date);
   return {
     date, calories, protein_g: r1(ready.reduce((a, m) => a + m.protein_g, 0)), allowance: allow, exercise_kcal: exercise,
     status: !ready.length ? 'none' : Math.abs(calories - allow) <= HIT_MARGIN_KCAL ? 'hit' : 'miss',
-    deficit: ready.length && s.maintenanceKcal !== null ? s.maintenanceKcal + (allow - s.dailyCalorieGoal) - calories : null,
+    deficit: ready.length && plan.maintenance !== null ? plan.maintenance + (allow - plan.goal) - calories : null,
     workouts: workouts.length, weight_kg: w?.weight_kg ?? null, ema_kg: w ? Math.round(w.ema_kg * 100) / 100 : null,
   };
 }

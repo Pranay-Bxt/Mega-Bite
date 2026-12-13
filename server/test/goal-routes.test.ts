@@ -66,3 +66,46 @@ describe('POST /api/goal/apply', () => {
     expect((await post({ maintenance: 2450, mode: 'cut', amount: -5 })).status).toBe(400);
   });
 });
+
+describe('review fixes', () => {
+  const apply = (app: any, b: object) => app.request('/api/goal/apply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  it('gets the true burn from steady daily weigh-ins that start inside the window', async () => {
+    const { app, db } = makeApp();
+    for (let i = 1; i <= 21; i++) meal(db, addDays(TODAY, -i), 2000);
+    for (let i = 15; i >= 2; i--) upsertWeight(db, addDays(TODAY, -i), 90 - 0.1 * (15 - i));
+    expect((await get(app)).measured.kcal).toBe(2770);
+  });
+  it('refuses two weigh-ins a day apart', async () => {
+    const { app, db } = makeApp();
+    for (let i = 1; i <= 21; i++) meal(db, addDays(TODAY, -i), 2000);
+    upsertWeight(db, addDays(TODAY, -21), 90);
+    upsertWeight(db, addDays(TODAY, -20), 89);
+    expect((await get(app)).measured.reason).toMatch(/weigh/i);
+  });
+  it('says when the weight is not from a weigh-in, and does not store it as the start weight', async () => {
+    const { app, db } = makeApp();
+    expect((await get(app)).weight_source).toBe('settings');
+    await apply(app, { maintenance: 2450, mode: 'cut', amount: 500, today: TODAY });
+    expect(getSettings(db).goalStartKg).toBeNull();
+    upsertWeight(db, TODAY, 92);
+    const g = await get(app);
+    expect(g.weight_source).toBe('trend');
+    expect(g.current.change_kg).toBeNull();
+  });
+  it('keeps past days on the plan they were eaten under', async () => {
+    const { app, db } = makeApp();
+    const cal = async () => (await (await app.request('/api/calendar/2026/12')).json()).days;
+    meal(db, '2026-11-30', 2000);
+    meal(db, '2026-12-05', 2000);
+    meal(db, '2026-12-11', 1700);
+    await apply(app, { maintenance: 2600, mode: 'cut', amount: 700, today: '2026-12-01' });
+    let days = await cal();
+    expect(days[4]).toMatchObject({ deficit: 600, status: 'hit' });
+    await apply(app, { maintenance: 2400, mode: 'cut', amount: 700, today: '2026-12-10' });
+    days = await cal();
+    expect(days[4]).toMatchObject({ deficit: 600, status: 'hit', allowance: 1900 });
+    expect(days[10]).toMatchObject({ deficit: 700, allowance: 1700 });
+    const nov = (await (await app.request('/api/calendar/2026/11')).json()).days;
+    expect(nov[29].deficit).toBeNull();
+  });
+});

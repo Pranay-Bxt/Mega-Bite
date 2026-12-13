@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, useApiMutation, useSettings, type Settings } from '../api';
 import { useTheme, type ThemePref } from '../lib/theme';
@@ -15,8 +15,22 @@ export function SettingsScreen() {
   const [form, setForm] = useState<Settings | null>(null);
   const [newChip, setNewChip] = useState({ label: '', text: '' });
   const [status, setStatus] = useState<string | null>(null);
-  useEffect(() => { if (data) setForm(data); }, [data]);
-  const save = useApiMutation((s: Settings) => api.saveSettings(s));
+  // On a refetch (e.g. after applying a goal) take the new values but keep fields you have edited and not saved.
+  const base = useRef<Settings | null>(null);
+  useEffect(() => {
+    if (!data) return;
+    setForm((prev) => {
+      const was = base.current;
+      base.current = data;
+      if (!prev || !was) return data;
+      const next = { ...data } as Record<string, unknown>;
+      for (const k of Object.keys(data) as (keyof Settings)[]) {
+        if (JSON.stringify(prev[k]) !== JSON.stringify(was[k])) next[k] = prev[k];
+      }
+      return next as Settings;
+    });
+  }, [data]);
+  const save = useApiMutation((s: Partial<Settings>) => api.saveSettings(s));
 
   if (!form) return <div className="view-inner" aria-busy="true" />;
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => { setForm({ ...form, [k]: v }); setStatus(null); };
@@ -110,12 +124,18 @@ export function SettingsScreen() {
       <div className="flex items-center gap-3 pb-4">
         {status && <span className="text-[13px] font-medium text-muted" role="status">{status}</span>}
         <button className="btn-primary ml-auto" disabled={!dirty || save.isPending}
-          onClick={() => save.mutate(form, { onSuccess: () => setStatus('Saved'), onError: (e) => setStatus(e.message) })}>
+          onClick={() => save.mutate(changedFields(form, data!), { onSuccess: () => setStatus('Saved'), onError: (e) => setStatus(e.message) })}>
           Save changes
         </button>
       </div>
     </div>
   );
+}
+
+/** Only the fields you changed, so saving here never overwrites a goal applied elsewhere. */
+function changedFields(form: Settings, saved: Settings): Partial<Settings> {
+  return Object.fromEntries((Object.keys(form) as (keyof Settings)[])
+    .filter((k) => JSON.stringify(form[k]) !== JSON.stringify(saved[k])).map((k) => [k, form[k]])) as Partial<Settings>;
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {

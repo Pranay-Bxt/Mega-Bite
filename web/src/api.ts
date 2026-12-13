@@ -29,7 +29,7 @@ export type Activity = 'desk' | 'feet' | 'physical';
 export type GoalMode = 'cut' | 'maintain' | 'gain';
 export type Pace = { days_per_kg: number; kg_per_week: number };
 export type Goal = {
-  today: string; weight_kg: number; profile_complete: boolean; bmr: number | null; formula: number | null;
+  today: string; weight_kg: number; weight_source: 'trend' | 'settings'; profile_complete: boolean; bmr: number | null; formula: number | null;
   measured: { kcal: number; tdee: number; logged_days: number } | { reason: string; logged_days: number };
   current: {
     mode: GoalMode; amount: number; goal: number; maintenance: number | null; set_on: string | null;

@@ -50,6 +50,9 @@ export function CheckInCard({ today, onOpenSettings }: { today: string; onOpenSe
               : <> Eat <span className="num font-bold text-ink">{fmt(s.goal)} kcal</span> (now {fmt(c.goal)}).</>}
           </p>
           <p className="text-[13px] text-muted">{paceText(c.mode, pace(c.mode, c.amount))}</p>
+          {g.bmr !== null && s.goal < g.bmr && (
+            <p className="text-[13px]" role="status"><span className="font-semibold" style={{ color: 'var(--chart-miss)' }}>Careful: </span>{fmt(s.goal)} kcal is below your resting burn ({fmt(g.bmr)} kcal). Consider a smaller deficit in Change plan.</p>
+          )}
           <div className="flex items-center gap-3 pt-1">
             {done && <span className="text-[13px] text-muted" role="status">{done}</span>}
             <button className="btn-quiet !px-0" onClick={onOpenSettings}>Change plan</button>

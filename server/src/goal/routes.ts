@@ -4,9 +4,10 @@ import type { AppDeps } from '../app.js';
 import type { Db } from '../db/open.js';
 import { getSettings, updateSettings } from '../db/settings.js';
 import { addDays, dayBrief } from '../day/summary.js';
-import { bmr, formulaMaintenance, goalFor, measuredMaintenance, pace, type Profile } from '../domain/goal.js';
+import { bmr, formulaMaintenance, goalFor, measuredMaintenance, pace, weightSlope, type Profile } from '../domain/goal.js';
 import { DateStr } from '../validation.js';
 import { allWeighIns, trendOnOrBefore } from '../weight/repo.js';
+import { recordPlan } from './history.js';
 
 export const WINDOW_DAYS = 21;
 export const CHECK_IN_DAYS = 21;
@@ -18,18 +19,8 @@ function measured(db: Db, today: string) {
   const start = addDays(end, -(WINDOW_DAYS - 1));
   const days = Array.from({ length: WINDOW_DAYS }, (_, i) => dayBrief(db, addDays(start, i)))
     .map((d) => ({ calories: d.status === 'none' ? null : d.calories, exercise: d.exercise_kcal }));
-  // Start from the trend at the window's first day; if weigh-ins began later in the window, from the first one.
-  let from = trendOnOrBefore(db, start);
-  if (!from) {
-    const first = allWeighIns(db).find((w) => w.date_str > start && w.date_str <= end);
-    from = first ? trendOnOrBefore(db, first.date_str) : null;
-  }
-  const to = trendOnOrBefore(db, end);
-  const fromDate = from ? (from.date_str < start ? start : from.date_str) : null;
-  // Needs a weigh-in inside the window after the starting point, at least 2 weeks apart.
-  const span = fromDate ? daysBetween(fromDate, end) : 0;
-  const ok = !!(from && to && fromDate && to.date_str > fromDate && span >= 14);
-  return measuredMaintenance(days, ok ? from!.ema_kg : null, ok ? to!.ema_kg : null, span);
+  const inWindow = allWeighIns(db).filter((w) => w.date_str >= start && w.date_str <= end);
+  return measuredMaintenance(days, weightSlope(inWindow));
 }
 
 export function goalStatus(db: Db, today: string) {
@@ -42,7 +33,7 @@ export function goalStatus(db: Db, today: string) {
   const daysSince = s.goalSetOn ? daysBetween(s.goalSetOn, today) : null;
   const base = 'kcal' in m ? { maintenance: m.kcal, source: 'measured' as const } : formula !== null ? { maintenance: formula, source: 'formula' as const } : null;
   return {
-    today, weight_kg: weight,
+    today, weight_kg: weight, weight_source: trend ? 'trend' as const : 'settings' as const,
     profile_complete: formula !== null,
     bmr: bmr(profile, weight), formula, measured: m,
     current: {
@@ -78,8 +69,9 @@ export function registerGoalRoutes(app: Hono, { db }: AppDeps) {
     if (goal < 800 || goal > 6000) return c.json({ error: `A daily goal of ${goal} kcal is out of range.` }, 400);
     updateSettings(db, {
       dailyCalorieGoal: goal, maintenanceKcal: maintenance, goalMode: mode, targetDeficitKcal: amount,
-      goalSetOn: today, goalStartKg: trendOnOrBefore(db, today)?.ema_kg ?? getSettings(db).weightKg,
+      goalSetOn: today, goalStartKg: trendOnOrBefore(db, today)?.ema_kg ?? null, // no weigh-in yet: no start weight
     });
+    recordPlan(db, today, maintenance, goal);
     return c.json(goalStatus(db, today));
   });
 }
