@@ -13,6 +13,7 @@ export type DayBrief = {
   status: DayStatus; workouts: number; weight_kg: number | null; ema_kg: number | null;
   /** Maintenance in use + eaten-back exercise − eaten; null when nothing is logged or no maintenance is set. */
   deficit: number | null;
+  workout_types: string[];
 };
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -32,7 +33,7 @@ export function dayBrief(db: Db, date: string): DayBrief {
     date, calories, protein_g: r1(ready.reduce((a, m) => a + m.protein_g, 0)), allowance: allow, exercise_kcal: exercise,
     status: !ready.length ? 'none' : Math.abs(calories - allow) <= HIT_MARGIN_KCAL ? 'hit' : 'miss',
     deficit: ready.length && plan.maintenance !== null ? plan.maintenance + (allow - plan.goal) - calories : null,
-    workouts: workouts.length, weight_kg: w?.weight_kg ?? null, ema_kg: w ? Math.round(w.ema_kg * 100) / 100 : null,
+    workouts: workouts.length, workout_types: [...new Set(workouts.map((w) => w.activity_type))], weight_kg: w?.weight_kg ?? null, ema_kg: w ? Math.round(w.ema_kg * 100) / 100 : null,
   };
 }
 
