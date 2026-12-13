@@ -4,6 +4,7 @@ import type { Config } from './config.js';
 import type { Db } from './db/open.js';
 import { getSettings } from './db/settings.js';
 import { registerDayRoutes } from './day/routes.js';
+import { registerGoalRoutes } from './goal/routes.js';
 import { registerMealRoutes } from './meals/routes.js';
 import { registerFoodRoutes } from './nutrition/routes.js';
 import type { OllamaClient } from './ai/ollama.js';
@@ -23,6 +24,7 @@ export function createApp(deps: AppDeps): Hono {
   });
   registerMealRoutes(app, deps);
   registerDayRoutes(app, deps);
+  registerGoalRoutes(app, deps);
   registerWorkoutRoutes(app, deps);
   registerWeightRoutes(app, deps);
   registerSettingsRoutes(app, deps);

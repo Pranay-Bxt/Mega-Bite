@@ -28,3 +28,10 @@ export function weightForDate(db: Db, dateStr: string): { weight_kg: number; ema
   const last = series[series.length - 1];
   return last && last.date_str === dateStr ? { weight_kg: last.weight_kg, ema_kg: last.ema_kg } : null;
 }
+
+/** Trend (EMA) weight as of a date: the last weigh-in on or before it, carried forward. */
+export function trendOnOrBefore(db: Db, dateStr: string): { date_str: string; ema_kg: number } | null {
+  const series = emaSeries(allWeighIns(db).filter((w) => w.date_str <= dateStr));
+  const last = series[series.length - 1];
+  return last ? { date_str: last.date_str, ema_kg: last.ema_kg } : null;
+}
