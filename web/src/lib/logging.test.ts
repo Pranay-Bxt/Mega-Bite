@@ -39,3 +39,16 @@ describe('rollToday', () => {
     expect(rollToday('2026-12-10', '2026-12-12', '2026-12-13')).toBe('2026-12-10');
   });
 });
+
+describe('cloneBody', () => {
+  it('logs to the local day and time, with the time-of-day meal type and a fresh id', async () => {
+    const { cloneBody } = await import('./logging');
+    const at = new Date(2026, 11, 13, 19, 30);
+    const a = cloneBody(at);
+    expect(a).toMatchObject({ date_str: '2026-12-13', meal_type: 'dinner' });
+    expect(a.logged_at).toMatch(/^2026-12-13T19:30:00[+-]\d\d:\d\d$/);
+    expect(a.client_id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(cloneBody(at).client_id).not.toBe(a.client_id);
+    expect(cloneBody(new Date(2026, 11, 13, 8, 0)).meal_type).toBe('breakfast');
+  });
+});

@@ -1,11 +1,12 @@
-import { Plus, Star, Trash2, X } from 'lucide-react';
+import { Plus, Repeat, Star, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, useApiMutation, type FoodRef, type Meal, type MealItem } from '../api';
+import { cloneBody } from '../lib/logging';
 import { FoodSearch } from './FoodSearch';
 import { MEAL_TYPES, type MealType } from '../lib/mealType';
 import { Sheet } from './Sheet';
 
-type Props = { meal: Meal | null; onClose: () => void };
+type Props = { meal: Meal | null; onClose: () => void; onLogged: (meal: Meal) => void };
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 function scaled(item: MealItem, grams: number): MealItem {
@@ -18,7 +19,7 @@ const SOURCE_HINT: Record<MealItem['source'], string> = {
 
 type Row = { base: MealItem; gramsText: string };
 
-export function MealEditSheet({ meal, onClose }: Props) {
+export function MealEditSheet({ meal, onClose, onLogged }: Props) {
   const [rows, setRows] = useState<Row[]>([]);
   const [structural, setStructural] = useState(false);
   const [mealType, setMealType] = useState<MealType>('lunch');
@@ -40,6 +41,11 @@ export function MealEditSheet({ meal, onClose }: Props) {
   const save = useApiMutation((body: object) => api.patchMeal(meal!.id, body));
   const replace = useApiMutation((body: object) => api.patchMeal(meal!.id, body));
   const remove = useApiMutation(() => api.deleteMeal(meal!.id));
+  const again = useApiMutation(() => api.cloneMeal(meal!.id, cloneBody(new Date())));
+  const logAgain = () => again.mutate(undefined, {
+    onSuccess: ({ meal: copy }) => { onLogged(copy); onClose(); },
+    onError: (e) => setError(e.message),
+  });
   const retry = useApiMutation(() => api.retryMeal(meal!.id));
 
   const parsed = rows.map((r) => Number(r.gramsText.replace(',', '.')));
@@ -88,7 +94,12 @@ export function MealEditSheet({ meal, onClose }: Props) {
           >
             <Trash2 size={18} strokeWidth={1.75} /> {confirmDelete ? 'Tap again to delete' : 'Delete'}
           </button>
-          <button className="btn-primary ml-auto" disabled={(ready && !valid) || save.isPending} onClick={submit}>
+          {ready && !confirmDelete && (
+            <button className="btn-quiet ml-auto" disabled={again.isPending} onClick={logAgain}>
+              <Repeat size={18} strokeWidth={1.75} /> {again.isPending ? 'Logging…' : 'Log again'}
+            </button>
+          )}
+          <button className={`btn-primary ${ready && !confirmDelete ? '' : 'ml-auto'}`} disabled={(ready && !valid) || save.isPending} onClick={submit}>
             {save.isPending ? 'Saving…' : 'Save'}
           </button>
         </div>

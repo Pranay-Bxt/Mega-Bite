@@ -55,6 +55,8 @@ export const api = {
   patchMeal: (id: number, body: object) => call<{ meal: Meal }>(`/api/meals/${id}`, jsonInit('PATCH', body)),
   deleteMeal: (id: number) => call<void>(`/api/meals/${id}`, { method: 'DELETE' }),
   retryMeal: (id: number) => call<{ meal: Meal }>(`/api/meals/${id}/retry`, { method: 'POST' }),
+  cloneMeal: (id: number, body: object) => call<{ meal: Meal }>(`/api/meals/${id}/clone`, jsonInit('POST', body)),
+  usuals: (today: string) => call<{ meals: Meal[] }>(`/api/meals/usuals?today=${today}`),
   createWorkout: (body: object) => call<{ workout: Workout }>('/api/workouts', jsonInit('POST', body)),
   deleteWorkout: (id: number) => call<void>(`/api/workouts/${id}`, { method: 'DELETE' }),
   logWeight: (date_str: string, weight_kg: number) => call<{ ok: true }>('/api/weight', jsonInit('POST', { date_str, weight_kg })),
@@ -77,6 +79,11 @@ export function useSettings() {
   return useQuery({ queryKey: ['settings'], queryFn: async () => (await api.settings()).settings });
 }
 
+/** Starred and recently repeated meals, for one-tap logging. */
+export function useUsuals(today: string, enabled: boolean) {
+  return useQuery({ queryKey: ['usuals', today], queryFn: async () => (await api.usuals(today)).meals, enabled, staleTime: 30_000 });
+}
+
 /** Mutation that refreshes day views and settings when it succeeds. */
 export function useApiMutation<A, R>(fn: (a: A) => Promise<R>) {
   const qc = useQueryClient();
@@ -85,6 +92,7 @@ export function useApiMutation<A, R>(fn: (a: A) => Promise<R>) {
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: ['day'] });
       void qc.invalidateQueries({ queryKey: ['settings'] });
+      void qc.invalidateQueries({ queryKey: ['usuals'] });
     },
   });
 }

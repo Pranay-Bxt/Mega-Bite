@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSettings, type Meal } from './api';
+import { api, ApiError, useApiMutation, useSettings, type Meal } from './api';
+import { Toast } from './components/Toast';
 import { LogSheet } from './components/LogSheet';
 import { TabBar, VIEWS } from './components/TabBar';
 import { localDateStr } from './lib/dates';
@@ -53,6 +54,14 @@ export default function App() {
 
   const closeLog = useCallback(() => setLog((l) => ({ ...l, open: false })), []);
 
+  // One-tap "log again": show today, and offer Undo for a few seconds.
+  const [logged, setLogged] = useState<Meal | null>(null);
+  const clearLogged = useCallback(() => setLogged(null), []);
+  const onLogged = useCallback((m: Meal) => { setDate(m.date_str); select(0); setLogged(m); }, [select]);
+  const undo = useApiMutation(async (id: number) => {
+    try { await api.deleteMeal(id); } catch (e) { if (!(e instanceof ApiError && e.status === 404)) throw e; }
+  });
+
   return (
     <>
       <main ref={views} className="views">
@@ -77,8 +86,15 @@ export default function App() {
         onText={() => { select(0); setLog({ open: true, photo: null, at: new Date() }); }}
       />
 
-      <LogSheet open={log.open} onClose={closeLog} photo={log.photo} capturedAt={log.at} chips={settings.data?.chips ?? []} />
-      <MealEditSheet meal={editing} onClose={() => setEditing(null)} />
+      <LogSheet
+        open={log.open} onClose={closeLog} photo={log.photo} capturedAt={log.at} chips={settings.data?.chips ?? []}
+        today={today} onLogged={onLogged}
+      />
+      <MealEditSheet meal={editing} onClose={() => setEditing(null)} onLogged={onLogged} />
+      <Toast
+        text={logged ? `Logged ${logged.food_summary} · ${logged.calories} kcal` : null}
+        actionLabel="Undo" onAction={() => logged && undo.mutate(logged.id)} onDone={clearLogged}
+      />
       <WorkoutSheet open={workoutOpen} onClose={() => setWorkoutOpen(false)} date={date} />
       <WeightSheet open={weightOpen} onClose={() => setWeightOpen(false)} date={date} />
     </>

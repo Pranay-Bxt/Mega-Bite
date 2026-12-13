@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api, useApiMutation, type Settings } from '../api';
+import { Star } from 'lucide-react';
+import { api, useApiMutation, useUsuals, type Meal, type Settings } from '../api';
 import { compressImage } from '../lib/compress';
-import { buildMealForm, logErrorMessage, startLogDraft, type LogDraft } from '../lib/logging';
+import { buildMealForm, cloneBody, logErrorMessage, startLogDraft, type LogDraft } from '../lib/logging';
 import { MEAL_TYPES, defaultMealType, type MealType } from '../lib/mealType';
 import { Sheet } from './Sheet';
 
@@ -11,9 +12,20 @@ type Props = {
   photo: File | null;           // null = text-only log
   capturedAt: Date;
   chips: Settings['chips'];
+  today: string;
+  onLogged: (meal: Meal) => void; // a usual meal was logged in one tap
 };
 
-export function LogSheet({ open, onClose, photo, capturedAt, chips }: Props) {
+export function LogSheet({ open, onClose, photo, capturedAt, chips, today, onLogged }: Props) {
+  const usuals = useUsuals(today, open && !photo);
+  const again = useApiMutation((m: Meal) => api.cloneMeal(m.id, cloneBody(new Date())));
+  const logUsual = (m: Meal) => {
+    setError(null);
+    again.mutate(m, {
+      onSuccess: ({ meal }) => { onLogged(meal); onClose(); },
+      onError: (e) => setError(logErrorMessage(e)),
+    });
+  };
   const [mealType, setMealType] = useState<MealType>(defaultMealType(capturedAt));
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +65,21 @@ export function LogSheet({ open, onClose, photo, capturedAt, chips }: Props) {
     >
       <div className="space-y-4">
         {preview && <img src={preview} alt="Your meal" className="aspect-[4/3] w-full rounded-[22px] object-cover" />}
+        {!photo && !!usuals.data?.length && (
+          <div>
+            <p className="mb-2 text-[13px] font-medium text-muted">Your usuals · one tap logs it now</p>
+            <div className="scroll-x-clean -mx-5 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="Your usual meals">
+              {usuals.data.map((m) => (
+                <button key={m.id} className="chip gap-1.5" disabled={again.isPending} onClick={() => logUsual(m)}
+                  aria-label={`Log ${m.food_summary}, ${m.calories} kcal`}>
+                  {m.is_favorite && <Star size={14} strokeWidth={1.75} fill="var(--accent)" color="var(--accent)" aria-hidden />}
+                  <span className="max-w-[11rem] truncate">{m.food_summary}</span>
+                  <span className="num text-muted">{m.calories}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="segmented" role="group" aria-label="Meal type">
           {MEAL_TYPES.map((t) => (
             <button key={t} aria-pressed={mealType === t} onClick={() => setMealType(t)}>{t}</button>

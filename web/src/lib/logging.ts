@@ -1,7 +1,7 @@
 import { ApiError } from '../api';
 import { newClientId } from './compress';
 import { localDateStr, localIsoWithOffset } from './dates';
-import type { MealType } from './mealType';
+import { defaultMealType, type MealType } from './mealType';
 
 /** One draft per opened log sheet: every retry of it reuses the same client_id, so the server dedupes. */
 export type LogDraft = { clientId: string; capturedAt: Date };
@@ -27,3 +27,10 @@ export function logErrorMessage(e: unknown): string {
 /** When the calendar day changes while the app sleeps, a view that showed "today" follows it. */
 export const rollToday = (viewDate: string, prevToday: string, newToday: string) =>
   viewDate === prevToday ? newToday : viewDate;
+
+export type CloneBody = { client_id: string; date_str: string; logged_at: string; meal_type: MealType };
+
+/** Body for "log this meal again": today, now, meal type from the time of day, a fresh id per tap. */
+export function cloneBody(now: Date): CloneBody {
+  return { client_id: newClientId(), date_str: localDateStr(now), logged_at: localIsoWithOffset(now), meal_type: defaultMealType(now) };
+}
