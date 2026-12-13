@@ -5,17 +5,35 @@ const post = (app: any, url: string, body: unknown) =>
   app.request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 const get = async (app: any, url: string) => { const r = await app.request(url); return { status: r.status, body: r.status === 200 ? await r.json() : null }; };
 
-describe('day status (allowance 2100, hit = eaten ≤ allowance + 50)', () => {
+describe('day status (allowance 2100, hit = within 150 kcal either way)', () => {
   it('marks hit, miss and none', async () => {
     const { app, db } = makeApp();
-    insertReadyMeal(db, { date_str: '2026-12-01', calories: 2150 });
-    insertReadyMeal(db, { date_str: '2026-12-02', calories: 2151 });
+    insertReadyMeal(db, { date_str: '2026-12-01', calories: 2250 });
+    insertReadyMeal(db, { date_str: '2026-12-02', calories: 2251 });
     insertReadyMeal(db, { date_str: '2026-12-03', calories: 3000, status: 'analyzing' });
+    insertReadyMeal(db, { date_str: '2026-12-05', calories: 1950 });
+    insertReadyMeal(db, { date_str: '2026-12-06', calories: 1949 });
     const { status, body } = await get(app, '/api/calendar/2026/12');
     expect(status).toBe(200);
     expect(body.days).toHaveLength(31);
-    expect(body.days.slice(0, 4).map((d: any) => d.status)).toEqual(['hit', 'miss', 'none', 'none']);
-    expect(body.days[0]).toMatchObject({ date: '2026-12-01', calories: 2150, allowance: 2100 });
+    expect(body.days.slice(0, 6).map((d: any) => d.status)).toEqual(['hit', 'miss', 'none', 'none', 'hit', 'miss']);
+    expect(body.days[0]).toMatchObject({ date: '2026-12-01', calories: 2250, allowance: 2100 });
+  });
+
+  it('gives each logged day a deficit against the maintenance in use, and totals the month', async () => {
+    const { app, db } = makeApp();
+    const { updateSettings } = await import('../src/db/settings.js');
+    let { body } = await get(app, '/api/calendar/2026/12');
+    expect(body).toMatchObject({ total_deficit: null, fat_kg: null, logged_days: 0 });
+    updateSettings(db, { maintenanceKcal: 2800, dailyCalorieGoal: 2100, eatBackPct: 50 });
+    insertReadyMeal(db, { date_str: '2026-12-01', calories: 2000 });
+    insertReadyMeal(db, { date_str: '2026-12-02', calories: 2600 });
+    await post(app, '/api/workouts', { date_str: '2026-12-02', logged_at: '2026-12-02T18:00:00+01:00', activity_type: 'custom', duration_mins: 60, calories_override: 400 });
+    ({ body } = await get(app, '/api/calendar/2026/12'));
+    expect(body.days[0].deficit).toBe(800);
+    expect(body.days[1].deficit).toBe(400); // 2800 + 200 eaten back − 2600
+    expect(body.days[2].deficit).toBeNull();
+    expect(body).toMatchObject({ total_deficit: 1200, fat_kg: 0.16, logged_days: 2 });
   });
 
   it('shows workouts and weigh-ins on their days', async () => {
@@ -50,7 +68,7 @@ describe('GET /api/week/:date', () => {
     expect(body.days.map((d: any) => d.date)).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']);
     expect(body).toMatchObject({ logged_days: 2, workout_days: 1, avg_calories: 2100, avg_protein_g: 46.5, avg_under_allowance: 0 });
     expect(body.weight_change_kg).toBeCloseTo(-0.25, 2); // EMA 91 → 90.75
-    expect(body.days[6]).toMatchObject({ status: 'hit', weight_kg: 90 });
+    expect(body.days[6]).toMatchObject({ status: 'miss', weight_kg: 90 }); // 200 under
   });
 
   it('is all zeros before any data', async () => {
