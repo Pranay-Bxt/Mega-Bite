@@ -96,4 +96,15 @@ CREATE VIRTUAL TABLE nutrition_fts USING fts5(
 );
 `,
   },
+  {
+    id: '0003_food_portions',
+    sql: `
+CREATE TABLE food_portions (
+  fdc_id INTEGER NOT NULL,
+  label TEXT NOT NULL,
+  grams REAL NOT NULL
+);
+CREATE INDEX food_portions_fdc ON food_portions(fdc_id);
+`,
+  },
 ];

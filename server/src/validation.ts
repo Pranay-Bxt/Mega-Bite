@@ -14,6 +14,8 @@ export const MealItemSchema = z.object({
   source: z.enum(['user_note', 'ai_visual_estimate', 'db', 'ai_fallback', 'manual']),
   food_ref: z.string().optional(),
   match_name: z.string().optional(),
+  count: z.number().finite().positive().max(100).optional(),
+  unit: z.string().max(40).optional(),
   calories: z.number().finite().min(0).max(10000),
   protein_g: z.number().finite().min(0).max(1000),
   carbs_g: z.number().finite().min(0).max(1000),

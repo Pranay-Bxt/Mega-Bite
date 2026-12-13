@@ -3,6 +3,7 @@ import type { OllamaClient } from '../ai/ollama.js';
 import { atwaterFix, type MealItem } from '../domain/nutrition.js';
 import { resolveDirect, shortlist, type FoodRef } from './match.js';
 import { pickFoods } from './pick.js';
+import { choosePortion, portionsFor } from './portions.js';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -29,10 +30,21 @@ export function hasNutritionData(db: Db): boolean {
 
 /** A pick whose calorie density is more than 3x off the model's own estimate is almost surely the wrong food. */
 export function plausible(item: MealItem, food: FoodRef): boolean {
-  const modelDensity = item.grams > 0 ? (item.calories / item.grams) * 100 : 0;
-  if (modelDensity < 5) return true; // model gave no usable estimate (e.g. water, black coffee)
-  const ratio = food.kcal / modelDensity;
-  return ratio <= 3 && ratio >= 1 / 3;
+  if (item.grams <= 0) return true;
+  const fromMacros = 4 * item.protein_g + 4 * item.carbs_g + 9 * item.fat_g;
+  // The model's kcal and its macros often disagree; a match close to either one is the same food.
+  const estimates = [item.calories, fromMacros].map((k) => (k / item.grams) * 100).filter((d) => d >= 5);
+  if (!estimates.length) return true; // model gave no usable estimate (e.g. water, black coffee)
+  return estimates.some((d) => food.kcal / d <= 3 && food.kcal / d >= 1 / 3);
+}
+
+/** A counted item ('2' × 'slice') takes its grams from the food's USDA portion instead of the model's guess. */
+export function weighCount(db: Db, item: MealItem, food: FoodRef): MealItem {
+  if (!item.count || !item.unit) return item;
+  // The model sometimes drops the size from the unit ('slice' for "2 thin slices"): take it from the label.
+  const sizes = (item.display_label.toLowerCase().match(/\b(thin|thick|small|medium|large|jumbo)\b/g) ?? []).filter((w) => !item.unit!.toLowerCase().includes(w));
+  const portion = choosePortion(portionsFor(db, food.food_ref), [...sizes, item.unit].join(' '));
+  return portion ? { ...item, grams: Math.round(item.count * portion.grams * 10) / 10 } : item;
 }
 
 type Deps = { db: Db; ollama: OllamaClient; model: string; log?: (m: string) => void };
@@ -51,7 +63,7 @@ export async function groundItems(deps: Deps, items: MealItem[]): Promise<MealIt
     // Over ~950 kcal/100 g is denser than pure fat: the model put a count in 'grams'. Don't ground it.
     if (item.grams > 0 && (item.calories / item.grams) * 100 > 950) return void (out[index] = { ...item, source: 'ai_fallback' });
     const direct = resolveDirect(db, item.name, item.state);
-    if (direct) return void (out[index] = applyFood(item, direct));
+    if (direct) return void (out[index] = applyFood(weighCount(db, item, direct), direct));
     const candidates = shortlist(db, item.name, item.state);
     if (candidates.length) pending.push({ index, candidates });
     else out[index] = { ...item, source: 'ai_fallback' };
@@ -75,7 +87,7 @@ export async function groundItems(deps: Deps, items: MealItem[]): Promise<MealIt
     pending.forEach((p, k) => {
       const pick = picks[k];
       const food = pick === null ? null : p.candidates[pick];
-      out[p.index] = food && plausible(items[p.index], food) ? applyFood(items[p.index], food) : { ...items[p.index], source: 'ai_fallback' };
+      out[p.index] = food && plausible(items[p.index], food) ? applyFood(weighCount(db, items[p.index], food), food) : { ...items[p.index], source: 'ai_fallback' };
     });
   }
   return out.map(atwaterFix);

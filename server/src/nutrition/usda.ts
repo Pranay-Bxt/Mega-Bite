@@ -6,6 +6,8 @@ export type FoodState = 'raw' | 'cooked' | '';
 export type UsdaFood = {
   fdc_id: number; name: string; category: string; state: FoodState;
   kcal: number; protein: number; carbs: number; fat: number;
+  /** Household measures, grams per 1 unit ('slice' → 25). */
+  portions: { label: string; grams: number }[];
 };
 
 const KEEP = new Set(['sr_legacy_food', 'foundation_food']);
@@ -82,6 +84,7 @@ export function loadUsdaFoods(dir: string): UsdaFood[] {
       if (!nutrients.has(id)) nutrients.set(id, new Map());
       nutrients.get(id)!.set(Number(r.nutrient_id), amount);
     }
+    const portions = loadPortions(base, kept);
     for (const [id, f] of kept) {
       const n = nutrients.get(id) ?? new Map<number, number>();
       const protein = n.get(N.protein) ?? 0;
@@ -90,10 +93,32 @@ export function loadUsdaFoods(dir: string): UsdaFood[] {
       const kcal = n.get(N.kcal) ?? n.get(N.kcalSpecific) ?? n.get(N.kcalGeneral) ?? Math.round(4 * protein + 4 * carbs + 9 * fat);
       const MACRO_CODES = [N.kcal, N.kcalSpecific, N.kcalGeneral, N.protein, N.fat, N.fatNlea, N.carbs, N.carbsSum];
       if (!MACRO_CODES.some((c) => n.has(c))) continue; // no energy or macro data: useless for grounding
-      foods.push({ fdc_id: id, name: f.name, category: f.category, state: stateOf(f.name), kcal, protein, carbs, fat });
+      foods.push({ fdc_id: id, name: f.name, category: f.category, state: stateOf(f.name), kcal, protein, carbs, fat, portions: portions.get(id) ?? [] });
     }
   }
   return foods;
+}
+
+/** food_portion.csv: SR Legacy names the measure in 'modifier'; Foundation uses measure_unit.csv. */
+function loadPortions(base: string, kept: Map<number, unknown>): Map<number, { label: string; grams: number }[]> {
+  const out = new Map<number, { label: string; grams: number }[]>();
+  const file = path.join(base, 'food_portion.csv');
+  if (!fs.existsSync(file)) return out;
+  const units = new Map<string, string>();
+  const unitFile = path.join(base, 'measure_unit.csv');
+  if (fs.existsSync(unitFile)) for (const r of rows(unitFile)) units.set(r.id, r.name);
+  for (const r of rows(file)) {
+    const id = Number(r.fdc_id);
+    if (!kept.has(id)) continue;
+    const grams = Number(r.gram_weight), amount = Number(r.amount) || 1;
+    if (r.gram_weight.trim() === '' || !Number.isFinite(grams) || grams <= 0) continue;
+    const unit = units.get(r.measure_unit_id);
+    const label = [unit && unit !== 'undetermined' ? unit : '', r.portion_description, r.modifier].map((s) => (s ?? '').trim()).filter(Boolean).join(', ');
+    if (!label) continue;
+    if (!out.has(id)) out.set(id, []);
+    out.get(id)!.push({ label, grams: Math.round((grams / amount) * 100) / 100 });
+  }
+  return out;
 }
 
 /** Replaces the whole table in one transaction; returns the number of foods stored. */
@@ -102,9 +127,14 @@ export function seedNutrition(db: Db, foods: UsdaFood[]): number {
     `INSERT INTO nutrition_fts (name, category, state, fdc_id, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   );
+  const insPortion = db.sqlite.prepare('INSERT INTO food_portions (fdc_id, label, grams) VALUES (?, ?, ?)');
   db.sqlite.transaction(() => {
     db.sqlite.prepare('DELETE FROM nutrition_fts').run();
-    for (const f of foods) ins.run(f.name, f.category, f.state, f.fdc_id, f.kcal, f.protein, f.carbs, f.fat);
+    db.sqlite.prepare('DELETE FROM food_portions').run();
+    for (const f of foods) {
+      ins.run(f.name, f.category, f.state, f.fdc_id, f.kcal, f.protein, f.carbs, f.fat);
+      for (const p of f.portions ?? []) insPortion.run(f.fdc_id, p.label, p.grams);
+    }
   })();
   return foods.length;
 }

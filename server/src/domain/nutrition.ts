@@ -9,6 +9,9 @@ export type MealItem = {
   source: ItemSource;
   food_ref?: string;
   match_name?: string;
+  /** A counted amount from the note or photo ('2' × 'slice'); grams come from the USDA portion when one fits. */
+  count?: number;
+  unit?: string;
   calories: number;
   protein_g: number;
   carbs_g: number;
