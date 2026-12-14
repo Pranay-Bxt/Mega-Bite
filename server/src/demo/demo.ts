@@ -28,9 +28,28 @@ const SNACKS: Tpl[] = [
   { summary: 'Protein shake', items: [['whey protein', 30, 120, 24, 3, 1.5], ['milk', 300, 186, 9.6, 14.4, 10]] },
   { summary: 'Apple and peanut butter', items: [['apple', 182, 95, 0.5, 25, 0.3], ['peanut butter', 20, 118, 5, 4, 10]] },
 ];
+/** 22 days, so measured maintenance (21 days before today) and the 3-week re-check both have data. */
+const DAYS = 22;
 /** Oldest first; today (last) ends at exactly 90.0 kg. */
-const WEIGHTS = [91.4, 91.1, 91.2, 90.8, 90.6, 90.5, 90.0];
-const WORKOUTS: Record<number, [type: string, mins: number, met: number]> = { 0: ['gym', 60, 4.5], 2: ['football', 90, 8.5], 4: ['gym', 60, 4.5], 5: ['football', 90, 8.5] };
+const WEIGHTS = [92.1, 92.3, 91.9, 92.0, 91.7, 91.8, 91.5, 91.6, 91.2, 91.3, 91.1, 90.9, 91.0, 90.7, 90.8, 90.5, 90.6, 90.3, 90.4, 90.2, 90.1, 90.0];
+/** By position in the week, so the training calendar shows a steady pattern. */
+const WORKOUTS: Record<number, [type: string, mins: number, met: number]> = { 0: ['gym', 60, 4.5], 2: ['football', 90, 8.5], 3: ['gym', 60, 4.5], 5: ['football', 90, 8.5], 6: ['running', 30, 9.5] };
+/** Learning: [goal, minutes] per day by position in the week. */
+const LEARN: Record<number, [string, number][]> = {
+  0: [['Learn Rust', 60]], 1: [['Learn Rust', 45], ['Portfolio website', 60]], 2: [['Learn Rust', 75]],
+  3: [['Portfolio website', 90]], 4: [['Learn Rust', 30]], 5: [], 6: [['Learn Rust', 60], ['Portfolio website', 30]],
+};
+const GOALS: [name: string, hours: number][] = [['Learn Rust', 100], ['Portfolio website', 80], ['React Native course', 30]];
+/** Earlier work, before the demo window: [goal, days before the window, minutes]. */
+const EARLIER: [string, number, number][] = [
+  ['Portfolio website', 33, 900], ['Portfolio website', 30, 900], ['Portfolio website', 27, 900], ['Portfolio website', 24, 360],
+  ['React Native course', 50, 600], ['React Native course', 45, 600], ['React Native course', 40, 600],
+];
+const FOODS: [name: string, serving: number, kcal: number, p: number, c: number, f: number][] = [
+  ['Skyr natural', 150, 63, 11, 4, 0.2], ['Protein bar, chocolate', 60, 360, 33, 35, 10],
+];
+const PROFILE = { sex: 'male' as const, age: 21, heightCm: 180, activity: 'desk' as const };
+const CUT = 500;
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -63,6 +82,12 @@ export function clearDemo(db: Db) {
     for (const m of marks) {
       if (m.kind === 'meal') n.meals += db.sqlite.prepare('DELETE FROM meal_logs WHERE id = ?').run(Number(m.key)).changes;
       if (m.kind === 'workout') n.workouts += db.sqlite.prepare('DELETE FROM workout_logs WHERE id = ?').run(Number(m.key)).changes;
+      if (m.kind === 'growth_goal') {
+        db.sqlite.prepare('DELETE FROM growth_sessions WHERE goal_id = ?').run(Number(m.key));
+        db.sqlite.prepare('DELETE FROM growth_goals WHERE id = ?').run(Number(m.key));
+      }
+      if (m.kind === 'food') db.sqlite.prepare('DELETE FROM saved_foods WHERE id = ?').run(Number(m.key));
+      if (m.kind === 'plan') db.sqlite.prepare('DELETE FROM goal_history WHERE set_on = ?').run(m.key);
       if (m.kind === 'weight') {
         // Only if it is still the demo value: a weigh-in the user logged over it is theirs.
         if (m.key.startsWith('{')) {
@@ -74,6 +99,9 @@ export function clearDemo(db: Db) {
         }
       }
     }
+    // Settings the demo filled in go back to what they were.
+    const snap = marks.find((m) => m.kind === 'settings');
+    if (snap) updateSettings(db, JSON.parse(snap.key));
     const prev = marks.find((m) => m.kind === 'settings_weight');
     if (prev) {
       const latest = db.sqlite.prepare('SELECT weight_kg FROM weight_logs ORDER BY date_str DESC LIMIT 1').get() as any;
@@ -84,18 +112,41 @@ export function clearDemo(db: Db) {
   return n;
 }
 
-/** Seven days of meals, workouts and weigh-ins ending on `today`. Re-running replaces the previous demo rows. */
+/**
+ * Three weeks of meals, workouts and weigh-ins ending on `today`, plus growth goals with logged time, a running
+ * 30-day challenge, a cut plan, a profile, saved foods and a starred meal. Settings you already set are left alone.
+ * Re-running replaces the previous demo rows; clearDemo removes them all.
+ */
 export function seedDemo(db: Db, today: string) {
   clearDemo(db);
   const n = { meals: 0, workouts: 0, weights: 0 };
   db.sqlite.transaction(() => {
-    for (let i = 0; i < 7; i++) {
-      const date = addDays(today, i - 6);
-      const isToday = i === 6;
+    const start = addDays(today, -(DAYS - 1));
+    const goalId: Record<string, number> = {};
+    for (const [name, hours] of GOALS) {
+      const g = db.sqlite.prepare('INSERT INTO growth_goals (name, target_hours, created_at) VALUES (?, ?, ?)').run(name, hours, `${addDays(start, -60)}T12:00:00${offset()}`);
+      goalId[name] = Number(g.lastInsertRowid);
+      mark(db, 'growth_goal', goalId[name]);
+    }
+    const session = (goal: string, date: string, minutes: number) => db.sqlite.prepare(
+      'INSERT INTO growth_sessions (goal_id, date_str, minutes, note, logged_at) VALUES (?, ?, ?, NULL, ?)',
+    ).run(goalId[goal], date, minutes, `${date}T21:00:00${offset()}`);
+    for (const [goal, before, minutes] of EARLIER) session(goal, addDays(start, -before), minutes);
+    for (const [name, serving, kcal, p, c, f] of FOODS) {
+      const r = db.sqlite.prepare(`INSERT INTO saved_foods (name, brand, default_serving_g, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, created_at)
+        VALUES (?, NULL, ?, ?, ?, ?, ?, ?)`).run(name, serving, kcal, p, c, f, `${start}T12:00:00${offset()}`);
+      mark(db, 'food', Number(r.lastInsertRowid));
+    }
+
+    for (let i = 0; i < DAYS; i++) {
+      const date = addDays(today, i - (DAYS - 1));
+      const isToday = i === DAYS - 1;
+      const wd = i % 7;
       insertMeal(db, date, '08:10', 'breakfast', B[i % 3]); n.meals++;
       insertMeal(db, date, '13:05', 'lunch', L[(i + 1) % 3]); n.meals++;
-      if (!isToday) { insertMeal(db, date, '19:40', 'dinner', i === 3 ? PIZZA : D[(i + 2) % 3]); n.meals++; }
+      if (!isToday) { insertMeal(db, date, '19:40', 'dinner', wd === 4 ? PIZZA : D[(i + 2) % 3]); n.meals++; }
       if (i % 2 === 0 && !isToday) { insertMeal(db, date, '16:30', 'snack', SNACKS[(i / 2) % 2]); n.meals++; }
+      for (const [goal, minutes] of LEARN[wd]) session(goal, date, isToday ? Math.round(minutes * 0.75) : minutes);
 
       const real = db.sqlite.prepare('SELECT 1 FROM weight_logs WHERE date_str = ?').get(date);
       if (!real) {
@@ -103,7 +154,7 @@ export function seedDemo(db: Db, today: string) {
         db.sqlite.prepare('INSERT INTO weight_logs (date_str, weight_kg, logged_at) VALUES (?, ?, ?)').run(date, WEIGHTS[i], at);
         mark(db, 'weight', JSON.stringify({ date, kg: WEIGHTS[i], at })); n.weights++;
       }
-      const w = WORKOUTS[i];
+      const w = WORKOUTS[wd];
       if (w) {
         const kg = WEIGHTS[i];
         const row = insertWorkout(db, {
@@ -113,6 +164,28 @@ export function seedDemo(db: Db, today: string) {
         mark(db, 'workout', row.id); n.workouts++;
       }
     }
+    // Star one usual meal so the one-tap row has a favourite.
+    db.sqlite.prepare(`UPDATE meal_logs SET is_favorite = 1 WHERE food_summary = 'Chicken and rice'
+      AND id IN (SELECT CAST(key AS INTEGER) FROM demo_marks WHERE kind = 'meal')`).run();
+
+    // Profile, cut plan and challenge: only the ones you haven't set yourself. The old values are kept for clearDemo.
+    const s = getSettings(db);
+    const patch: Record<string, unknown> = {};
+    if (s.sex === null && s.age === null && s.heightCm === null && s.activity === null) Object.assign(patch, PROFILE);
+    const hasPlan = s.goalSetOn !== null || db.sqlite.prepare('SELECT 1 FROM goal_history LIMIT 1').get();
+    if (!hasPlan) {
+      const maintenance = 2650;
+      Object.assign(patch, { goalMode: 'cut', targetDeficitKcal: CUT, maintenanceKcal: maintenance, dailyCalorieGoal: maintenance - CUT, goalSetOn: start, goalStartKg: WEIGHTS[0] });
+      db.sqlite.prepare('INSERT INTO goal_history (set_on, maintenance_kcal, goal_kcal) VALUES (?, ?, ?)').run(start, maintenance, maintenance - CUT);
+      mark(db, 'plan', start);
+    }
+    if (s.challengeStart === null) Object.assign(patch, { challengeStart: addDays(today, -11), challengeDays: 30 });
+    if (Object.keys(patch).length) {
+      const old = Object.fromEntries(Object.keys(patch).map((k) => [k, (s as any)[k]]));
+      mark(db, 'settings', JSON.stringify(old));
+      updateSettings(db, patch as any);
+    }
+
     const latest = (db.sqlite.prepare('SELECT date_str, weight_kg FROM weight_logs ORDER BY date_str DESC LIMIT 1').get() as any);
     if (latest && latest.weight_kg !== getSettings(db).weightKg) {
       mark(db, 'settings_weight', getSettings(db).weightKg); // put back by clearDemo

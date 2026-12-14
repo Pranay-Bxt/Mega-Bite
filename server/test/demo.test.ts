@@ -8,15 +8,19 @@ const count = (db: any, t: string) => (db.sqlite.prepare(`select count(*) n from
 const TODAY = '2026-12-13';
 
 describe('demo data', () => {
-  it('adds 7 days of ready meals, some workouts, and weigh-ins ending today at exactly 90 kg', () => {
+  it('adds 22 days of ready meals, workouts, and weigh-ins ending today at exactly 90 kg', () => {
     const db = openDb(':memory:');
     const r = seedDemo(db, TODAY);
     const days = db.sqlite.prepare("select distinct date_str d from meal_logs where status='ready' order by d").all().map((x: any) => x.d);
-    expect(days).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']);
-    expect(count(db, 'workout_logs')).toBeGreaterThanOrEqual(3);
+    expect(days).toHaveLength(22);
+    expect(days[0]).toBe('2026-11-22');
+    expect(days[21]).toBe(TODAY);
+    expect(count(db, 'workout_logs')).toBeGreaterThanOrEqual(12);
+    const types = db.sqlite.prepare('select distinct activity_type t from workout_logs').all().map((x: any) => x.t).sort();
+    expect(types).toEqual(['football', 'gym', 'running']);
     const w = db.sqlite.prepare('select date_str, weight_kg from weight_logs order by date_str').all() as any[];
-    expect(w).toHaveLength(7);
-    expect(w[6]).toEqual({ date_str: TODAY, weight_kg: 90 });
+    expect(w).toHaveLength(22);
+    expect(w[21]).toEqual({ date_str: TODAY, weight_kg: 90 });
     expect(w[0].weight_kg).toBeGreaterThan(90);
     expect(getSettings(db).weightKg).toBe(90);
     expect(r.meals).toBe(count(db, 'meal_logs'));
@@ -54,5 +58,63 @@ describe('demo realism', () => {
     const db = openDb(':memory:');
     seedDemo(db, TODAY);
     expect(weekSummary(db, TODAY).days.some((d) => d.status === 'miss')).toBe(true);
+  });
+});
+
+describe('demo covers the whole app', () => {
+  it('adds growth goals with logged time: one in progress, one at 75 %, one done', async () => {
+    const { goalViews } = await import('../src/growth/routes.js');
+    const db = openDb(':memory:');
+    seedDemo(db, TODAY);
+    const g = Object.fromEntries(goalViews(db, TODAY).map((x: any) => [x.name, x]));
+    expect(g['Learn Rust'].pct).toBeGreaterThan(10);
+    expect(g['Learn Rust'].done).toBe(false);
+    expect(g['Portfolio website']).toMatchObject({ pct: 75, hours_left: 20 });
+    expect(g['React Native course'].done).toBe(true);
+  });
+
+  it('starts a 30-day challenge 11 days ago, sets a cut plan 21 days ago, and fills in a profile', async () => {
+    const { goalStatus } = await import('../src/goal/routes.js');
+    const db = openDb(':memory:');
+    seedDemo(db, TODAY);
+    const s = getSettings(db);
+    expect(s).toMatchObject({ challengeStart: '2026-12-02', challengeDays: 30, goalMode: 'cut', goalSetOn: '2026-11-22', sex: 'male' });
+    const st = goalStatus(db, TODAY);
+    expect(st.profile_complete).toBe(true);
+    expect('kcal' in st.measured).toBe(true); // enough history for measured maintenance
+    expect(st.check_in_due).toBe(true);
+  });
+
+  it('adds saved foods and a starred meal', () => {
+    const db = openDb(':memory:');
+    seedDemo(db, TODAY);
+    expect(count(db, 'saved_foods')).toBe(2);
+    expect((db.sqlite.prepare('select count(*) n from meal_logs where is_favorite = 1').get() as any).n).toBeGreaterThan(0);
+  });
+
+  it('clear removes all of it and puts your settings back', () => {
+    const db = openDb(':memory:');
+    const before = getSettings(db);
+    seedDemo(db, TODAY);
+    seedDemo(db, TODAY); // twice: still one copy
+    expect(count(db, 'growth_goals')).toBe(3);
+    clearDemo(db);
+    for (const t of ['meal_logs', 'workout_logs', 'weight_logs', 'growth_goals', 'growth_sessions', 'saved_foods', 'goal_history', 'demo_marks']) expect(count(db, t)).toBe(0);
+    const after = getSettings(db);
+    for (const k of ['sex', 'age', 'heightCm', 'activity', 'goalMode', 'maintenanceKcal', 'goalSetOn', 'goalStartKg', 'dailyCalorieGoal', 'challengeStart', 'challengeDays', 'targetDeficitKcal'] as const) {
+      expect([k, after[k]]).toEqual([k, before[k]]);
+    }
+  });
+
+  it('leaves a profile, plan and challenge you already set alone', () => {
+    const db = openDb(':memory:');
+    db.sqlite.prepare("update user_settings set sex='female', age=30, height_cm=170, activity='feet', goal_set_on='2026-12-01', maintenance_kcal=2300, daily_calorie_goal=1900, challenge_start='2026-12-10'").run();
+    db.sqlite.prepare("insert into goal_history (set_on, maintenance_kcal, goal_kcal) values ('2026-12-01', 2300, 1900)").run();
+    seedDemo(db, TODAY);
+    expect(getSettings(db)).toMatchObject({ sex: 'female', age: 30, goalSetOn: '2026-12-01', dailyCalorieGoal: 1900, challengeStart: '2026-12-10' });
+    expect(count(db, 'goal_history')).toBe(1);
+    clearDemo(db);
+    expect(getSettings(db)).toMatchObject({ sex: 'female', goalSetOn: '2026-12-01', dailyCalorieGoal: 1900, challengeStart: '2026-12-10' });
+    expect(count(db, 'goal_history')).toBe(1);
   });
 });
