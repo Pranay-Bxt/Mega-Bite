@@ -14,9 +14,10 @@ type Props = {
   chips: Settings['chips'];
   today: string;
   onLogged: (meal: Meal) => void; // a usual meal was logged in one tap
+  onPhotoSent?: (meal: Meal, photo: File) => void; // a photo was sent and is being analysed
 };
 
-export function LogSheet({ open, onClose, photo, capturedAt, chips, today, onLogged }: Props) {
+export function LogSheet({ open, onClose, photo, capturedAt, chips, today, onLogged, onPhotoSent }: Props) {
   const usuals = useUsuals(today, open && !photo);
   const again = useApiMutation((m: Meal) => api.cloneMeal(m.id, pendingClones.body(m.id, new Date())));
   const logUsual = (m: Meal) => {
@@ -49,7 +50,7 @@ export function LogSheet({ open, onClose, photo, capturedAt, chips, today, onLog
   const submit = () => {
     setError(null);
     create.mutate(undefined, {
-      onSuccess: onClose,
+      onSuccess: ({ meal }) => { if (photo) onPhotoSent?.(meal, photo); onClose(); },
       onError: (e) => setError(logErrorMessage(e)),
     });
   };

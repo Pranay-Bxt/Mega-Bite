@@ -550,6 +550,136 @@ button {
   to { opacity: 1; transform: none; }
 }
 
+/* ── Analysing a meal photo: a tilted 3D card with a blue scan ── */
+.analyze {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: grid;
+  place-items: center;
+  background: color-mix(in oklab, var(--paper) 78%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  animation: analyze-in 260ms ease-out;
+  transition: background 0.6s ease, backdrop-filter 0.6s ease;
+}
+.analyze-out {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.analyze-out .analyze-card,
+.analyze-out .analyze-floor,
+.analyze-out .analyze-x,
+.analyze-out .analyze-text > :not(:first-child) {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.analyze-x {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 14px);
+  right: 18px;
+}
+.analyze-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  perspective: 1100px;
+  padding: 0 24px;
+}
+.analyze-card {
+  position: relative;
+  width: min(68vw, 290px);
+  aspect-ratio: 4 / 5;
+  border-radius: 28px;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  transform: rotateX(16deg) rotateY(-18deg) rotateZ(2deg);
+  animation: analyze-float 5s ease-in-out infinite;
+  box-shadow:
+    0 30px 60px -20px rgb(0 0 0 / 0.55),
+    0 0 0 1px rgb(255 255 255 / 0.08),
+    0 0 60px -10px color-mix(in oklab, var(--accent-glow) 55%, transparent);
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.analyze-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.analyze-card-done {
+  animation: none;
+  transform: none;
+  width: min(44vw, 180px);
+}
+.analyze-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(0deg, rgb(125 211 252 / 0.22) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(90deg, rgb(125 211 252 / 0.22) 0 1px, transparent 1px 26px);
+  -webkit-mask: radial-gradient(circle at 50% 50%, #000 30%, transparent 80%);
+  mask: radial-gradient(circle at 50% 50%, #000 30%, transparent 80%);
+  mix-blend-mode: screen;
+}
+.analyze-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 34%;
+  top: 0;
+  background: linear-gradient(to bottom, transparent, rgb(56 189 248 / 0.28) 70%, rgb(125 211 252 / 0.55));
+  border-bottom: 2px solid #7dd3fc;
+  box-shadow: 0 6px 22px rgb(56 189 248 / 0.75);
+  animation: analyze-scan 1.9s ease-in-out infinite alternate;
+  mix-blend-mode: screen;
+}
+.analyze-corner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 2.5px solid #bae6fd;
+  filter: drop-shadow(0 0 6px rgb(56 189 248 / 0.9));
+  animation: analyze-pulse 1.4s ease-in-out infinite;
+}
+.analyze-corner.tl { top: 14px; left: 14px; border-right: 0; border-bottom: 0; border-top-left-radius: 12px; }
+.analyze-corner.tr { top: 14px; right: 14px; border-left: 0; border-bottom: 0; border-top-right-radius: 12px; }
+.analyze-corner.bl { bottom: 14px; left: 14px; border-right: 0; border-top: 0; border-bottom-left-radius: 12px; }
+.analyze-corner.br { bottom: 14px; right: 14px; border-left: 0; border-top: 0; border-bottom-right-radius: 12px; }
+.analyze-floor {
+  width: min(56vw, 240px);
+  height: 26px;
+  margin-top: 26px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--accent-glow) 45%, transparent), transparent);
+  filter: blur(6px);
+  animation: analyze-shadow 5s ease-in-out infinite;
+}
+.analyze-text {
+  margin-top: 18px;
+  min-height: 120px;
+  text-align: center;
+}
+.analyze-dots i {
+  font-style: normal;
+  animation: analyze-dot 1.2s infinite;
+}
+.analyze-dots i:nth-child(2) { animation-delay: 0.2s; }
+.analyze-dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes analyze-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes analyze-float {
+  0%, 100% { transform: rotateX(16deg) rotateY(-18deg) rotateZ(2deg) translateY(0); }
+  50% { transform: rotateX(8deg) rotateY(14deg) rotateZ(-1deg) translateY(-10px); }
+}
+@keyframes analyze-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.9; }
+  50% { transform: scaleX(0.85); opacity: 0.6; }
+}
+@keyframes analyze-scan { from { transform: translateY(-40%); } to { transform: translateY(230%); } }
+@keyframes analyze-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@keyframes analyze-dot { 0%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+
 } /* end components */
 
 .scroll-x-clean { scrollbar-width: none; }

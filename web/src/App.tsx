@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, useApiMutation, useSettings, type Meal } from './api';
 import { Toast } from './components/Toast';
 import { LogSheet } from './components/LogSheet';
+import { AnalyzeOverlay } from './components/AnalyzeOverlay';
 import { TabBar, VIEWS } from './components/TabBar';
 import { localDateStr } from './lib/dates';
 import { logErrorMessage, rollToday } from './lib/logging';
@@ -62,6 +63,11 @@ export default function App() {
   const closeLog = useCallback(() => setLog((l) => ({ ...l, open: false })), []);
 
   // One-tap "log again": show today, and offer Undo for a few seconds.
+  const [analyzing, setAnalyzing] = useState<{ meal: Meal; photo: File } | null>(null);
+  const onPhotoSent = useCallback((meal: Meal, photo: File) => {
+    setDate(meal.date_str); select(FITNESS); fitnessView.current?.scrollTo({ top: 0 }); setAnalyzing({ meal, photo });
+  }, [select]);
+  const closeAnalyzing = useCallback(() => setAnalyzing(null), []);
   const [logged, setLogged] = useState<Meal | null>(null);
   const clearLogged = useCallback(() => setLogged(null), []);
   // Opening a day shows the top of Fitness, where that day's meals are.
@@ -106,8 +112,9 @@ export default function App() {
 
       <LogSheet
         open={log.open} onClose={closeLog} photo={log.photo} capturedAt={log.at} chips={settings.data?.chips ?? []}
-        today={today} onLogged={onLogged}
+        today={today} onLogged={onLogged} onPhotoSent={onPhotoSent}
       />
+      {analyzing && <AnalyzeOverlay key={analyzing.meal.id} meal={analyzing.meal} photo={analyzing.photo} onClose={closeAnalyzing} />}
       <MealEditSheet meal={editing} onClose={() => setEditing(null)} onLogged={onLogged} />
       <Toast
         key={logged?.id ?? 'none'}
