@@ -85,6 +85,18 @@ describe('demo covers the whole app', () => {
     expect(st.check_in_due).toBe(true);
   });
 
+  it('has days with all three checks green, and days that miss', async () => {
+    const { challenge } = await import('../src/home/routes.js');
+    const { dayBrief, addDays } = await import('../src/day/summary.js');
+    const db = openDb(':memory:');
+    seedDemo(db, TODAY);
+    const c = challenge(db, TODAY)!;
+    expect(c.full_days).toBeGreaterThanOrEqual(4);
+    expect(c.full_days).toBeLessThan(c.grid.length);
+    const past = Array.from({ length: 21 }, (_, i) => dayBrief(db, addDays(TODAY, i - 21)));
+    expect(past.filter((d) => d.status === 'hit').length).toBeGreaterThanOrEqual(12);
+  });
+
   it('adds saved foods and a starred meal', () => {
     const db = openDb(':memory:');
     seedDemo(db, TODAY);

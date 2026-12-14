@@ -1,6 +1,7 @@
-import { BookOpen, Dumbbell, Utensils } from 'lucide-react';
+import { BookOpen, Dumbbell, Smartphone, Utensils } from 'lucide-react';
 import { useState } from 'react';
 import { api, useApiMutation, useGrowth, useHome, useSettings, useWeightSeries, type ActivityType, type Challenge } from '../api';
+import { StoryView } from '../components/StoryView';
 import { TrainingCalendar } from '../components/TrainingCalendar';
 import { WeightChart } from '../components/WeightChart';
 import { localIsoWithOffset } from '../lib/dates';
@@ -21,6 +22,7 @@ export function HomeScreen({ today, onOpenGrowth, onOpenSettings, onOpenDay }: P
     api.createWorkout({ date_str: today, logged_at: localIsoWithOffset(new Date()), activity_type: a.type, duration_mins: a.minutes }));
   const undo = useApiMutation((id: number) => api.deleteWorkout(id));
   const [last, setLast] = useState<{ id: number; label: string } | null>(null);
+  const [story, setStory] = useState(false);
   const [quickError, setQuickError] = useState<string | null>(null);
   // Stay disabled until Home has refreshed, so a second tap can't log the session twice.
   const busy = quick.isPending || undo.isPending || home.isFetching;
@@ -39,7 +41,12 @@ export function HomeScreen({ today, onOpenGrowth, onOpenSettings, onOpenDay }: P
   return (
     <div className="view-inner space-y-3">
       <header>
-        <p className="text-[13px] font-medium text-muted">{prettyToday(today)}</p>
+        <div className="flex items-center justify-between">
+          <p className="text-[13px] font-medium text-muted">{prettyToday(today)}</p>
+          <button className="btn-quiet !min-h-[36px] !px-2.5 text-[13px]" onClick={() => setStory(true)}>
+            <Smartphone size={16} strokeWidth={1.75} />Story
+          </button>
+        </div>
         <ChallengeHeader c={h?.challenge ?? null} onOpenSettings={onOpenSettings} />
       </header>
 
@@ -121,6 +128,7 @@ export function HomeScreen({ today, onOpenGrowth, onOpenSettings, onOpenDay }: P
       <section className="glass card px-5 py-4" aria-label="Training days">
         <TrainingCalendar today={today} onOpenDay={onOpenDay} />
       </section>
+      <StoryView today={today} open={story} onClose={() => setStory(false)} />
     </div>
   );
 }

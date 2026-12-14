@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Db } from '../db/open.js';
 import { getSettings, updateSettings } from '../db/settings.js';
 import { exerciseKcal } from '../domain/exercise.js';
-import { addDays } from '../day/summary.js';
+import { addDays, dayBrief } from '../day/summary.js';
 import { insertWorkout } from '../workouts/repo.js';
 
 type I = [name: string, grams: number, kcal: number, p: number, c: number, f: number];
@@ -48,6 +48,8 @@ const EARLIER: [string, number, number][] = [
 const FOODS: [name: string, serving: number, kcal: number, p: number, c: number, f: number][] = [
   ['Skyr natural', 150, 63, 11, 4, 0.2], ['Protein bar, chocolate', 60, 360, 33, 35, 10],
 ];
+/** How far from the allowance each topped-up day lands (kcal), so the week looks lived-in, not exact. */
+const JITTER = [-60, 40, -20, 80, -100, 30, 10];
 const PROFILE = { sex: 'male' as const, age: 21, heightCm: 180, activity: 'desk' as const };
 const CUT = 500;
 
@@ -184,6 +186,19 @@ export function seedDemo(db: Db, today: string) {
       const old = Object.fromEntries(Object.keys(patch).map((k) => [k, (s as any)[k]]));
       mark(db, 'settings', JSON.stringify(old));
       updateSettings(db, patch as any);
+    }
+
+    // Most past days land near their allowance with an evening snack; pizza day stays over on purpose.
+    for (let i = 0; i < DAYS - 1; i++) {
+      if (i % 7 === 4) continue;
+      const date = addDays(today, i - (DAYS - 1));
+      const b = dayBrief(db, date);
+      const want = b.allowance + JITTER[i % 7] - b.calories;
+      if (want < 120) continue;
+      const g = Math.round(want / 1.5);
+      const kcal = Math.round(g * 1.5);
+      insertMeal(db, date, '21:15', 'snack', { summary: 'Greek yogurt and granola', items: [['greek yogurt with granola', g, kcal, r1(g * 0.08), r1(g * 0.16), r1(g * 0.055)]] });
+      n.meals++;
     }
 
     const latest = (db.sqlite.prepare('SELECT date_str, weight_kg FROM weight_logs ORDER BY date_str DESC LIMIT 1').get() as any);

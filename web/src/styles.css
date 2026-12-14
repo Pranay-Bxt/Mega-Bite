@@ -471,6 +471,85 @@ button {
   }
 }
 
+/* ── Story view: one phone screen, sized to the viewport, for an Instagram story ── */
+.story {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: var(--paper);
+  overflow: hidden;
+  animation: story-in 220ms ease-out;
+}
+.story::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  pointer-events: none;
+  background:
+    radial-gradient(28% 22% at 20% 18%, rgb(76 141 255 / calc(var(--drift-a) * 1.6)), transparent 70%),
+    radial-gradient(26% 22% at 82% 46%, rgb(56 189 248 / calc(var(--drift-b) * 1.6)), transparent 70%),
+    radial-gradient(30% 24% at 30% 84%, rgb(37 99 235 / calc(var(--drift-b) * 1.6)), transparent 70%);
+  animation: drift-a 75s ease-in-out infinite alternate;
+}
+.story-inner {
+  position: relative;
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(8px, 1.6dvh, 16px);
+  padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 18px);
+}
+.story-day {
+  font-size: clamp(2.4rem, 11vw, 3.4rem);
+  margin-top: clamp(0px, 1dvh, 10px);
+}
+.story-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 5px;
+}
+.story-checks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.story-check {
+  border-radius: 20px;
+  padding: 12px;
+}
+.story-check-on {
+  border-color: color-mix(in oklab, var(--chart-hit) 45%, transparent);
+}
+.story-card {
+  padding: 14px 16px;
+  border-radius: 22px;
+}
+.story-row {
+  display: flex;
+  gap: 8px;
+}
+.story-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--row);
+  color: var(--muted);
+  transition: opacity 0.4s;
+}
+.story-close-hidden {
+  opacity: 0;
+}
+@keyframes story-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
 } /* end components */
 
 .scroll-x-clean { scrollbar-width: none; }
