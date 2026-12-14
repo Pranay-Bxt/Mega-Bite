@@ -22,9 +22,8 @@
   --danger: hsl(4 80% 62%);
   --shadow-rgb: 0 0 0;
   --shadow-strength: 0.3;
-  --noise-opacity: 0.09;
-  --noise-blend: normal;
-  --spot-tint: 34%;
+  --noise-filter: none;
+  --spot-tint: 11%;
   color-scheme: dark;
 }
 
@@ -48,9 +47,8 @@
   --danger: hsl(4 70% 48%);
   --shadow-rgb: 24 24 27;
   --shadow-strength: 0.04;
-  --noise-opacity: 0.16;
-  --noise-blend: multiply;
-  --spot-tint: 20%;
+  --noise-filter: invert(1);
+  --spot-tint: 7%;
   color-scheme: light;
 }
 
@@ -97,17 +95,18 @@ body::before {
     radial-gradient(38vmax 30vmax at 100% 100%, color-mix(in oklab, var(--accent-2) 14%, transparent), transparent 70%);
   z-index: 0;
 }
-/* paper grain over the whole app (sheets sit above it) */
+/* paper grain over everything: uneven, softly lit noise (inverted on the light theme) */
 body::after {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.6 -0.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 220px 220px;
-  opacity: var(--noise-opacity);
-  mix-blend-mode: var(--noise-blend);
-  z-index: 45;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20700%20700%27%20width%3D%27700%27%20height%3D%27700%27%3E%3Cdefs%3E%3Cfilter%20id%3D%27n%27%20x%3D%27-20%25%27%20y%3D%27-20%25%27%20width%3D%27140%25%27%20height%3D%27140%25%27%20filterUnits%3D%27objectBoundingBox%27%20primitiveUnits%3D%27userSpaceOnUse%27%20color-interpolation-filters%3D%27linearRGB%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.2%27%20numOctaves%3D%274%27%20seed%3D%2715%27%20stitchTiles%3D%27stitch%27%20x%3D%270%25%27%20y%3D%270%25%27%20width%3D%27100%25%27%20height%3D%27100%25%27%20result%3D%27t%27%2F%3E%3CfeSpecularLighting%20surfaceScale%3D%275%27%20specularConstant%3D%270.8%27%20specularExponent%3D%2720%27%20lighting-color%3D%27white%27%20x%3D%270%25%27%20y%3D%270%25%27%20width%3D%27100%25%27%20height%3D%27100%25%27%20in%3D%27t%27%20result%3D%27s%27%3E%3CfeDistantLight%20azimuth%3D%273%27%20elevation%3D%2796%27%2F%3E%3C%2FfeSpecularLighting%3E%3CfeColorMatrix%20type%3D%27saturate%27%20values%3D%270%27%20x%3D%270%25%27%20y%3D%270%25%27%20width%3D%27100%25%27%20height%3D%27100%25%27%20in%3D%27s%27%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Crect%20width%3D%27700%27%20height%3D%27700%27%20fill%3D%27black%27%2F%3E%3Crect%20width%3D%27700%27%20height%3D%27700%27%20fill%3D%27white%27%20filter%3D%27url(%23n)%27%2F%3E%3C%2Fsvg%3E");
+  background-size: 400px auto;
+  background-repeat: repeat;
+  opacity: 0.05;
+  filter: var(--noise-filter);
+  z-index: 9999;
 }
 .num {
   font-variant-numeric: tabular-nums;
@@ -157,7 +156,7 @@ button {
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--accent-glow) var(--spot-tint), transparent), transparent 65%);
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--accent-glow) var(--spot-tint), transparent), transparent 70%);
   opacity: 0;
   transition: opacity 0.3s ease;
 }
@@ -169,11 +168,11 @@ button {
   padding: 1px;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), #bae6fd, var(--accent-2) 22%, var(--accent) 45%, transparent 72%);
+  background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgb(59 196 242 / 0.85), rgb(76 141 255 / 0.7) 30%, rgb(37 99 235 / 0.45) 55%, transparent 80%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  opacity: calc(var(--spot, 0) * 0.6);
+  opacity: calc(var(--spot, 0) * 0.35);
   transition: opacity 0.3s ease;
 }
 .card:hover::before,
@@ -186,7 +185,7 @@ button {
 .row:hover::after,
 .card.lit::after,
 .row.lit::after {
-  opacity: 1;
+  opacity: 0.8;
 }
 
 /* Selected tab, segment or tile: a blue gradient ring, lit from the top-left */
