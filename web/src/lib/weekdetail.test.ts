@@ -28,9 +28,9 @@ describe('learning and training', () => {
     expect(learnLine({ ...l, minutes: 0, goals: [] })).toBe('No learning logged');
   });
   it('describes training sessions', () => {
-    expect(trainLine({ done: true, types: ['gym'], sessions: 1 })).toBe('1 gym session');
-    expect(trainLine({ done: true, types: ['football'], sessions: 1 })).toBe('Football');
-    expect(trainLine({ done: true, types: ['gym', 'running'], sessions: 2 })).toBe('2 sessions: gym and running');
-    expect(trainLine({ done: false, types: [], sessions: 0 })).toBe('Rest day');
+    expect(trainLine({ done: true, types: ['gym'], sessions: 1, minutes: 60 })).toBe('1 gym session');
+    expect(trainLine({ done: true, types: ['football'], sessions: 1, minutes: 90 })).toBe('Football');
+    expect(trainLine({ done: true, types: ['gym', 'running'], sessions: 2, minutes: 90 })).toBe('2 sessions: gym and running');
+    expect(trainLine({ done: false, types: [], sessions: 0, minutes: 0 })).toBe('Rest day');
   });
 });

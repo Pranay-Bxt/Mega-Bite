@@ -93,7 +93,7 @@ describe('this week, day by day', () => {
     const mon = w[1];
     expect(mon.nutrition).toMatchObject({ status: 'green', kcal: 2100, deficit: 500 + Math.round(mon.nutrition.allowance - 2100) });
     expect(mon.learning).toEqual({ minutes: 240, target: 60, done: true, goals: [{ name: 'Portfolio website', minutes: 180 }, { name: 'Rust', minutes: 60 }] });
-    expect(mon.training).toEqual({ done: true, types: ['gym'], sessions: 1 });
+    expect(mon.training).toEqual({ done: true, types: ['gym'], sessions: 1, minutes: 60 });
     expect(w[0]).toMatchObject({ future: false, nutrition: { status: 'none', deficit: null }, learning: { minutes: 0, goals: [] }, training: { sessions: 0 } });
   });
 

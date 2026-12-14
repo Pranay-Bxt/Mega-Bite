@@ -22,6 +22,7 @@ export function weekDetail(db: Db, today: string) {
   const first = addDays(today, -6);
   const byGoal = db.sqlite.prepare(`SELECT g.name, SUM(s.minutes) AS minutes FROM growth_sessions s JOIN growth_goals g ON g.id = s.goal_id
     WHERE s.date_str = ? GROUP BY g.id ORDER BY minutes DESC, g.name`);
+  const trainMins = db.sqlite.prepare('SELECT COALESCE(SUM(duration_mins), 0) AS m FROM workout_logs WHERE date_str = ?');
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(first, i);
     const d = dayBrief(db, date);
@@ -31,7 +32,7 @@ export function weekDetail(db: Db, today: string) {
       future: date > today,
       nutrition: { ...c.nutrition, deficit: d.deficit === null ? null : Math.round(d.deficit) },
       learning: { minutes: c.upskilling.minutes, target: c.upskilling.target, done: c.upskilling.done, goals: byGoal.all(date) as { name: string; minutes: number }[] },
-      training: { done: c.training.done, types: c.training.types, sessions: d.workouts },
+      training: { done: c.training.done, types: c.training.types, sessions: d.workouts, minutes: (trainMins.get(date) as { m: number }).m },
     };
   });
 }

@@ -3,6 +3,12 @@
 /* ── Design tokens: grainy night, blue accent. Edit these two blocks to re-theme everything. ── */
 :root,
 [data-theme="dark"] {
+  --tone-good: #7fd6a4;
+  --tone-part: #f2b277;
+  --tone-bad: #ef8f8f;
+  --line-kcal: #4a8cff;
+  --line-learn: #d0609f;
+  --line-train: #b8911c;
   --paper: #0e0e11;
   --ink: #ededf0;
   --muted: #a1a1aa;
@@ -31,6 +37,12 @@
 }
 
 [data-theme="light"] {
+  --tone-good: #5fbf89;
+  --tone-part: #e8a15e;
+  --tone-bad: #e07b7b;
+  --line-kcal: #2f6fe0;
+  --line-learn: #b83f7f;
+  --line-train: #946f0c;
   --paper: #ececee;
   --ink: #18181b;
   --muted: #5d5d66;
@@ -680,52 +692,75 @@ button {
 @keyframes analyze-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @keyframes analyze-dot { 0%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
 
-/* ── Week calendar: a day per column with its numbers underneath ── */
+/* ── Last 7 days: a box per day, values outlined by how each goal went, then a line per goal ── */
+.wk-grid {
+  display: grid;
+  grid-template-columns: 16px repeat(7, minmax(0, 1fr));
+  column-gap: 4px;
+}
+.wk-keys {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  padding-bottom: 7px;
+  color: var(--faint);
+}
+.wk-keys > svg { height: 22px; }
 .wk-day {
   display: flex;
   flex-direction: column;
   align-items: center;
   min-width: 0;
-  padding: 8px 3px 6px;
-  border-radius: 16px;
-  border: 1px solid transparent;
-  background: transparent;
+  padding: 7px 3px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--well);
   color: var(--ink);
   font: inherit;
-  transition: background 0.2s, border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
-.wk-today {
-  background: var(--track);
-}
-.wk-day-on {
-  border-color: color-mix(in oklab, var(--accent) 55%, transparent);
-  box-shadow: 0 4px 16px -8px color-mix(in oklab, var(--accent-glow) 70%, transparent);
-}
+.wk-today { border-color: color-mix(in oklab, var(--accent) 45%, var(--line)); }
+.wk-day-on { box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--accent) 70%, transparent); }
 .wk-cell {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   height: 22px;
   min-width: 0;
-  padding: 0 3px;
-  border-radius: 8px;
-  background: var(--well);
-  font-size: 11.5px;
+  padding: 0 1px;
+  border-radius: 7px;
+  border: 1.5px solid transparent;
+  font-size: 10.5px;
+  letter-spacing: -0.02em;
   font-weight: 500;
 }
-.wk-tick {
+.wk-good { border-color: var(--tone-good); background: color-mix(in oklab, var(--tone-good) 12%, transparent); }
+.wk-part { border-color: var(--tone-part); background: color-mix(in oklab, var(--tone-part) 12%, transparent); }
+.wk-bad { border-color: var(--tone-bad); background: color-mix(in oklab, var(--tone-bad) 10%, transparent); }
+.wk-none { color: var(--muted); }
+.wk-chart {
+  position: relative;
+  grid-column: 2 / -1;
+  margin-top: 12px;
+}
+.wk-chart svg { display: block; overflow: visible; }
+.wk-dot {
   position: absolute;
-  top: -5px;
-  right: -4px;
-  display: grid;
-  place-items: center;
-  width: 13px;
-  height: 13px;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
   border-radius: 999px;
-  background: var(--chart-hit);
-  color: var(--paper);
   box-shadow: 0 0 0 2px var(--row);
+  pointer-events: none;
+}
+.wk-dot-on { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; }
+.wk-goal {
+  position: absolute;
+  right: calc(100% + 2px);
+  transform: translateY(-50%);
+  font-size: 9px;
+  color: var(--faint);
 }
 
 } /* end components */

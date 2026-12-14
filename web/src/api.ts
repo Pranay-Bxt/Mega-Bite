@@ -42,7 +42,7 @@ export type WeekDay = {
   date: string; future: boolean;
   nutrition: DayChecks['nutrition'] & { deficit: number | null };
   learning: { minutes: number; target: number; done: boolean; goals: { name: string; minutes: number }[] };
-  training: { done: boolean; types: ActivityType[]; sessions: number };
+  training: { done: boolean; types: ActivityType[]; sessions: number; minutes: number };
 };
 export type HomeData = { today: DayChecks; challenge: Challenge | null; week: WeekDay[] };
 export type Activity = 'desk' | 'feet' | 'physical';
