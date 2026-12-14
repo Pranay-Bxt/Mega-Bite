@@ -1,19 +1,11 @@
-import { BookOpen, Dumbbell, Footprints, Utensils, Volleyball, X } from 'lucide-react';
+import { BookOpen, Dumbbell, Utensils, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useGrowth, useHome, useSettings, useWeek, useWeightSeries, type ActivityType } from '../api';
-import { addDays } from '../lib/dates';
-import { weekEnd } from '../lib/home';
+import { useGrowth, useHome, useSettings, useWeightSeries } from '../api';
 import { sparkPath, weightLine } from '../lib/story';
+import { WeekDetail } from './WeekDetail';
 
-const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const mins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
-
-function ActIcon({ t }: { t: ActivityType }) {
-  if (t === 'gym') return <Dumbbell size={14} strokeWidth={2} />;
-  if (t === 'football') return <Volleyball size={14} strokeWidth={2} />;
-  return <Footprints size={14} strokeWidth={2} />;
-}
 
 /**
  * One phone screen made for an Instagram story: the challenge, today's three checks,
@@ -23,7 +15,6 @@ function ActIcon({ t }: { t: ActivityType }) {
 export function StoryView({ today, open, onClose }: { today: string; open: boolean; onClose: () => void }) {
   const home = useHome(today);
   const growth = useGrowth(today);
-  const week = useWeek(weekEnd(today));
   const weights = useWeightSeries(30);
   const { data: settings } = useSettings();
   const [chrome, setChrome] = useState(true);
@@ -44,10 +35,6 @@ export function StoryView({ today, open, onClose }: { today: string; open: boole
   const w = weights.data ?? [];
   const line = weightLine(w);
   const showWeight = settings && !settings.hideWeightHome && line;
-  const days = week.data?.days ?? [];
-  const trained = days.filter((d) => d.workout_types.length).length;
-  const mon = addDays(weekEnd(today), -6);
-  const cells = c ? Array.from({ length: c.days }, (_, i) => c.grid[i] ?? null) : [];
   const date = new Date(`${today}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
   return createPortal(
@@ -74,18 +61,17 @@ export function StoryView({ today, open, onClose }: { today: string; open: boole
                 {c.status === 'upcoming' ? 'Starting soon' : c.status === 'done' ? `${c.days} days done` : <>Day {c.day}<span className="text-muted"> of {c.days}</span></>}
               </h1>
               <p className="mt-1 text-[14px] text-muted"><span className="num font-semibold text-ink">{c.full_days}</span> full day{c.full_days === 1 ? '' : 's'} with all 3 checks green</p>
-              <div className="story-grid mt-3">
-                {cells.map((d, i) => (
-                  <span key={i} className={`aspect-square rounded-[5px] ${d ? '' : 'border border-line'} ${d?.date === today ? 'ring-1 ring-[var(--ink)]/50' : ''}`}
-                    style={d ? { background: d.greens ? 'var(--chart-hit)' : 'var(--track)', opacity: d.greens ? [0, 0.4, 0.7, 1][d.greens] : 1 } : undefined}
-                    aria-label={d ? `Day ${i + 1}: ${d.greens} of 3` : `Day ${i + 1}: to come`} role="img" />
-                ))}
-              </div>
             </>
           ) : (
             <h1 className="display story-day">My progress</h1>
           )}
         </section>
+
+        {home.data?.week && (
+          <section className="glass card story-card !px-3" aria-label="Last 7 days">
+            <WeekDetail days={home.data.week} today={today} compact />
+          </section>
+        )}
 
         {t && (
           <section className="story-checks" aria-label="Today">
@@ -132,27 +118,6 @@ export function StoryView({ today, open, onClose }: { today: string; open: boole
               <p className="num text-[12px] text-muted">{line.from} → {line.to} kg</p>
             </section>
           )}
-          <section className="glass card story-card min-w-0 flex-1" aria-label="Training this week">
-            <p className="text-[12px] text-muted">This week</p>
-            <p className="num text-[18px] font-semibold leading-tight">{trained} session{trained === 1 ? '' : 's'}</p>
-            <div className="mt-2 grid grid-cols-7 gap-1 text-center">
-              {Array.from({ length: 7 }, (_, i) => {
-                const date = addDays(mon, i);
-                const d = days.find((x) => x.date === date);
-                const types = d?.workout_types ?? [];
-                return (
-                  <div key={date} className="flex flex-col items-center gap-1">
-                    <span className="text-[10px] text-faint" aria-hidden>{DOW[i]}</span>
-                    <span className={`grid size-6 place-items-center rounded-full ${date === today ? 'ring-1 ring-[var(--ink)]/40' : ''}`}
-                      style={types.length ? { background: 'color-mix(in oklab, var(--chart-hit) 25%, transparent)', color: 'var(--chart-hit)' } : { opacity: date > today ? 0.35 : 1 }}
-                      aria-label={`${date}: ${types.length ? types.join(' and ') : 'rest'}`} role="img">
-                      {types[0] ? <ActIcon t={types[0]} /> : <span className="size-1 rounded-full bg-faint" />}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
         </div>
       </div>
     </div>,

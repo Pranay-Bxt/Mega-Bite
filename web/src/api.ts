@@ -38,7 +38,13 @@ export type DayChecks = {
   upskilling: { minutes: number; target: number; done: boolean };
 };
 export type Challenge = { start: string; days: number; day: number; status: 'upcoming' | 'active' | 'done'; full_days: number; grid: { date: string; greens: number }[] };
-export type HomeData = { today: DayChecks; challenge: Challenge | null };
+export type WeekDay = {
+  date: string; future: boolean;
+  nutrition: DayChecks['nutrition'] & { deficit: number | null };
+  learning: { minutes: number; target: number; done: boolean; goals: { name: string; minutes: number }[] };
+  training: { done: boolean; types: ActivityType[]; sessions: number };
+};
+export type HomeData = { today: DayChecks; challenge: Challenge | null; week: WeekDay[] };
 export type Activity = 'desk' | 'feet' | 'physical';
 export type GoalMode = 'cut' | 'maintain' | 'gain';
 export type Pace = { days_per_kg: number; kg_per_week: number };

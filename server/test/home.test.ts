@@ -75,3 +75,32 @@ describe('training calendar data', () => {
     expect(days[2].workout_types).toEqual([]);
   });
 });
+
+describe('this week, day by day', () => {
+  it('lists the last 7 days, each with its deficit, learning by goal and training', async () => {
+    const { app, db } = makeApp();
+    updateSettings(db, { maintenanceKcal: 2600, goalSetOn: '2026-12-01' } as any);
+    db.sqlite.prepare("insert into goal_history (set_on, maintenance_kcal, goal_kcal) values ('2026-12-01', 2600, 2100)").run();
+    insertReadyMeal(db, { date_str: '2026-12-08', calories: 2100 });
+    const g = (await (await app.request('/api/growth/goals', json('POST', { name: 'Portfolio website', target_hours: 80 }))).json()).goal;
+    const r = (await (await app.request('/api/growth/goals', json('POST', { name: 'Rust', target_hours: 100 }))).json()).goal;
+    for (const [id, m] of [[g.id, 180], [r.id, 60]]) {
+      await app.request('/api/growth/sessions', json('POST', { goal_id: id, date_str: '2026-12-08', minutes: m, logged_at: '2026-12-08T21:00:00+01:00' }));
+    }
+    await workout(app, '2026-12-08', 'gym');
+    const w = (await home(app)).week;
+    expect(w.map((d: any) => d.date)).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']);
+    const mon = w[1];
+    expect(mon.nutrition).toMatchObject({ status: 'green', kcal: 2100, deficit: 500 + Math.round(mon.nutrition.allowance - 2100) });
+    expect(mon.learning).toEqual({ minutes: 240, target: 60, done: true, goals: [{ name: 'Portfolio website', minutes: 180 }, { name: 'Rust', minutes: 60 }] });
+    expect(mon.training).toEqual({ done: true, types: ['gym'], sessions: 1 });
+    expect(w[0]).toMatchObject({ future: false, nutrition: { status: 'none', deficit: null }, learning: { minutes: 0, goals: [] }, training: { sessions: 0 } });
+  });
+
+  it('is always the 7 days ending today, so a Monday still shows a full week', async () => {
+    const { app } = makeApp();
+    const w = (await home(app, '2026-12-14')).week;
+    expect(w.map((d: any) => d.date)).toEqual(['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14']);
+    expect(w.every((d: any) => d.future === false)).toBe(true);
+  });
+});

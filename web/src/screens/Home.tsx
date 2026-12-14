@@ -2,6 +2,7 @@ import { BookOpen, Dumbbell, Smartphone, Utensils } from 'lucide-react';
 import { useState } from 'react';
 import { api, useApiMutation, useGrowth, useHome, useSettings, useWeightSeries, type ActivityType, type Challenge } from '../api';
 import { StoryView } from '../components/StoryView';
+import { WeekDetail } from '../components/WeekDetail';
 import { TrainingCalendar } from '../components/TrainingCalendar';
 import { WeightChart } from '../components/WeightChart';
 import { localIsoWithOffset } from '../lib/dates';
@@ -57,7 +58,17 @@ export function HomeScreen({ today, onOpenGrowth, onOpenSettings, onOpenDay }: P
         </div>
       )}
 
-      {h?.challenge && h.challenge.status !== 'upcoming' && <ChallengeGrid c={h.challenge} today={today} />}
+      {h?.week && (
+        <section className="glass card px-4 py-4" aria-label="Last 7 days">
+          <div className="mb-3 flex items-baseline justify-between px-1">
+            <h2 className="text-[17px] font-semibold">Last 7 days</h2>
+            {h.challenge && h.challenge.status !== 'upcoming' && (
+              <span className="text-[13px] text-muted"><span className="num font-semibold text-ink">{h.challenge.full_days}</span> full day{h.challenge.full_days === 1 ? '' : 's'} so far</span>
+            )}
+          </div>
+          <WeekDetail days={h.week} today={today} />
+        </section>
+      )}
 
       {t && (
         <section className="glass card px-5 py-4" aria-label="Today's checks">
@@ -147,35 +158,6 @@ function ChallengeHeader({ c, onOpenSettings }: { c: Challenge | null; onOpenSet
     : c.status === 'done' ? `${c.days}-day challenge done` : `Day ${c.day} of ${c.days}`;
   return (
     <h1 className="display text-[clamp(1.6rem,7vw,2.1rem)]">{title}</h1>
-  );
-}
-
-function ChallengeGrid({ c, today }: { c: Challenge; today: string }) {
-  const cells = Array.from({ length: c.days }, (_, i) => c.grid[i] ?? null);
-  return (
-    <section className="glass card px-5 py-4" aria-label="Challenge days">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-[17px] font-semibold">{c.full_days} full day{c.full_days === 1 ? '' : 's'}</h2>
-        <span className="text-[13px] text-muted">all 3 checks green</span>
-      </div>
-      <div className="grid grid-cols-15 gap-1">
-        {cells.map((d, i) => (
-          <span
-            key={i}
-            className={`aspect-square rounded-[6px] ${d ? '' : 'border border-line'} ${d?.date === today ? 'ring-2 ring-[var(--ink)]/40' : ''}`}
-            style={d ? { background: d.greens ? 'var(--chart-hit)' : 'var(--track)', opacity: d.greens ? [0, 0.35, 0.65, 1][d.greens] : 1 } : undefined}
-            title={d ? `${d.date}: ${d.greens} of 3` : undefined}
-            aria-label={d ? `Day ${i + 1}: ${d.greens} of 3 checks` : `Day ${i + 1}: still to come`}
-            role="img"
-          />
-        ))}
-      </div>
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px]" style={{ background: 'var(--chart-hit)' }} />3 of 3</span>
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px]" style={{ background: 'var(--chart-hit)', opacity: 0.35 }} />1–2</span>
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] bg-track" />none</span>
-      </div>
-    </section>
   );
 }
 
