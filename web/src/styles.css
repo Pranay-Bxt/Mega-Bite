@@ -24,6 +24,7 @@
   --shadow-strength: 0.3;
   --noise-opacity: 0.09;
   --noise-blend: normal;
+  --spot-tint: 34%;
   color-scheme: dark;
 }
 
@@ -49,6 +50,7 @@
   --shadow-strength: 0.04;
   --noise-opacity: 0.16;
   --noise-blend: multiply;
+  --spot-tint: 20%;
   color-scheme: light;
 }
 
@@ -139,6 +141,54 @@ button {
     0 16px 16px rgb(var(--shadow-rgb) / var(--shadow-strength)),
     inset 0 1px 0 rgb(255 255 255 / 0.04);
 }
+/* Hover glow (cuicui-style, in blues): a soft light inside the card where the
+   pointer is, and the border nearest the pointer lit with a blue gradient.
+   Nearby cards light the edge facing the pointer. On a phone, touch lights it. */
+.card,
+.row {
+  position: relative;
+  isolation: isolate;
+}
+.card::before,
+.row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--accent-glow) var(--spot-tint), transparent), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.card::after,
+.row::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), #bae6fd, var(--accent-2) 22%, var(--accent) 45%, transparent 72%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: calc(var(--spot, 0) * 0.6);
+  transition: opacity 0.3s ease;
+}
+.card:hover::before,
+.row:hover::before,
+.card.lit::before,
+.row.lit::before {
+  opacity: 1;
+}
+.card:hover::after,
+.row:hover::after,
+.card.lit::after,
+.row.lit::after {
+  opacity: 1;
+}
+
 /* Selected tab, segment or tile: a blue gradient ring, lit from the top-left */
 .ring-on {
   position: relative;
