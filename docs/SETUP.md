@@ -51,4 +51,5 @@ Add `HOST=0.0.0.0` to the `.env` file in the project folder and restart the app.
 
 ## Ongoing
 - The server starts itself at login (Task Scheduler task installed by a script in M1).
+- Desktop icon: `powershell -ExecutionPolicy Bypass -File scripts\install-shortcut.ps1` puts a "Mega-Bite App" icon on the desktop that opens the app in its own window. Delete the icon to remove it.
 - Backups go to `data/backups/` daily; copy that folder somewhere else occasionally (external drive) if you want protection from disk failure.
